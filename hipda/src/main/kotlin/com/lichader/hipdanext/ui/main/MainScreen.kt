@@ -112,7 +112,7 @@ fun MainScreen(
                                             { searchText = it },
                                             if (allForums) "在全部论坛中搜索" else "在 ${state.forum.name} 中搜索",
                                             onSubmit = submitSearch,
-                                            focused = true,
+                                            focused = !state.search.fromLink,
                                         )
                                     }
                                     state.myPosts != null -> SearchAppBar(state, openDrawer, onAction) {

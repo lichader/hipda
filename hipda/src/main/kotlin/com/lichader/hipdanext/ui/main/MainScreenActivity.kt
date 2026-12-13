@@ -182,6 +182,11 @@ class MainScreenActivity : AppCompatActivity() {
     private var searchQuery by mutableStateOf(SearchResults())
     /** Whether the window is wide enough for the thread beside the list, as last laid out. */
     private var twoPanes = false
+    /**
+     * Opened over another screen, such as a thread, by a link to one of this screen's pages: Back returns to that
+     * screen, and the forum's threads load only if they show.
+     */
+    private var overScreen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The splash theme, which the launch shows, gives way to the screen's own before anything is drawn.
@@ -226,6 +231,7 @@ class MainScreenActivity : AppCompatActivity() {
             savedInstanceState?.getString(STATE_SEARCH_QUERY).orEmpty(),
             savedInstanceState?.getBoolean(STATE_SEARCH_FULLTEXT) == true,
             savedInstanceState?.getBoolean(STATE_SEARCH_ALL_FORUMS) == true,
+            fromLink = savedInstanceState?.getBoolean(STATE_SEARCH_FROM_LINK) == true,
         )
         if (page == Destination.NewPosts) showNewPosts(load)
         openThread = savedInstanceState?.getString(STATE_THREAD)?.let { tid ->
@@ -238,11 +244,15 @@ class MainScreenActivity : AppCompatActivity() {
         }
         threadList.setForum(forumId)
         threadList.setType(typeId)
-        if (load) threadList.start()
-        startup.onCreate(this, firstStart = savedInstanceState == null)
+        overScreen = savedInstanceState?.getBoolean(STATE_OVER_SCREEN)
+            ?: (intent.getBooleanExtra(Constants.EXTRA_OVER_SCREEN, false) && link?.isMainScreenPage == true)
+        // Over another screen the forum's threads load only once they show; see setContent.
+        if (load && !overScreen) threadList.start()
+        // The main screen under this one did the app's start-up work.
+        startup.onCreate(this, firstStart = savedInstanceState == null && !overScreen)
         // After a crash, the next launch offers to report it.
-        if (savedInstanceState == null) feedback.askAboutCrash()
-        if (savedInstanceState == null) chores.onStart()
+        if (savedInstanceState == null && !overScreen) feedback.askAboutCrash()
+        if (savedInstanceState == null && !overScreen) chores.onStart()
         if (link != null && link !is FragmentArgs.Forum) open(link)
 
         setContent {
@@ -322,6 +332,13 @@ class MainScreenActivity : AppCompatActivity() {
                 BackHandler(enabled = searching) { searching = false }
                 BackHandler(enabled = myPosts != null) { myPosts = null }
                 BackHandler(enabled = allHistory) { allHistory = false }
+                if (overScreen) {
+                    // Back returns to the screen the link was on, from any page.
+                    BackHandler { finish() }
+                    LaunchedEffect(page, searching, loggedOut) {
+                        if (page == Destination.Forums && !searching && !loggedOut) threadList.start()
+                    }
+                }
                 // Kept here, so a list dragged or collapsed beside the thread stays so while the window is narrow.
                 val listPane = rememberListPaneState()
                 // Whether the list collapsed itself to make way for an editor beside the thread.
@@ -411,7 +428,7 @@ class MainScreenActivity : AppCompatActivity() {
                     networkReady.events.collect {
                         // Not when the list says the forum can't be opened, or logged out: those wait for the user.
                         val list = threadList.state.value
-                        if (list.threads.isEmpty() && !threadList.isLoading && list.down == null && !loggedOut) threadList.refresh()
+                        if (list.threads.isEmpty() && !threadList.isLoading && list.down == null && !loggedOut) refreshThreads()
                     }
                 }
                 launch {
@@ -433,16 +450,16 @@ class MainScreenActivity : AppCompatActivity() {
     }
 
     /**
-     * A notification or shortcut for a page of this screen opens it, as its tab or menu item does: 消息 on the list
-     * named, 收藏 on its favorites, 今日新帖 or the search. A link or notification for another screen, such as a
-     * thread or a message, opens it over this one.
+     * A link, notification or shortcut for a page of this screen opens it, as its tab or menu item does: 消息 on the
+     * list named, 收藏 on the list named, 今日新帖, the search, or a search sent, or 我的帖子 or 我的回复. A link or
+     * notification for another screen, such as a thread or a message, opens it over this one.
      */
     private fun open(link: FragmentArgs) {
         when (link) {
             FragmentArgs.Sms -> openMessages(MessageList.Sms)
             FragmentArgs.ThreadNotify -> openMessages(MessageList.Notices)
-            FragmentArgs.Favorite -> {
-                onAction(MainAction.SwitchSaved(SavedThreads.FAVORITES))
+            FragmentArgs.Favorite, FragmentArgs.Attention -> {
+                onAction(MainAction.SwitchSaved(if (link == FragmentArgs.Favorite) SavedThreads.FAVORITES else SavedThreads.ATTENTION))
                 onAction(MainAction.Open(Destination.Favorites))
             }
             FragmentArgs.NewPosts -> onAction(MainAction.Open(Destination.NewPosts))
@@ -450,6 +467,17 @@ class MainScreenActivity : AppCompatActivity() {
                 myPosts = null
                 allHistory = false
                 onAction(MainAction.Search)
+            }
+            // As if typed, in all forums.
+            is FragmentArgs.SearchFor -> {
+                myPosts = null
+                allHistory = false
+                onAction(MainAction.Search)
+                search(link.query, link.fullText, allForums = true, fromLink = true)
+            }
+            FragmentArgs.MyThreads, FragmentArgs.MyReplies -> {
+                onAction(MainAction.Open(Destination.Me))
+                onAction(if (link == FragmentArgs.MyThreads) MainAction.MyThreads else MainAction.MyReplies)
             }
             is FragmentArgs.NewThread -> FragmentUtils.show(this, link.copy(fid = forumId, parentId = sessionId), skipEnterAnim = true)
             else -> FragmentUtils.show(this, link, skipEnterAnim = true)
@@ -509,6 +537,8 @@ class MainScreenActivity : AppCompatActivity() {
         outState.putString(STATE_SEARCH_QUERY, searchQuery.query)
         outState.putBoolean(STATE_SEARCH_FULLTEXT, searchQuery.fullText)
         outState.putBoolean(STATE_SEARCH_ALL_FORUMS, searchQuery.allForums)
+        outState.putBoolean(STATE_SEARCH_FROM_LINK, searchQuery.fromLink)
+        outState.putBoolean(STATE_OVER_SCREEN, overScreen)
         // What was typed into 写短消息 stays; a message being sent is not sent again by itself.
         smsDialog?.let {
             outState.putString(STATE_SMS_TO, it.recipient)
@@ -592,6 +622,7 @@ class MainScreenActivity : AppCompatActivity() {
             MainAction.Search -> {
                 page = Destination.Forums
                 searching = true
+                searchQuery = searchQuery.copy(fromLink = false)
             }
             is MainAction.Open -> {
                 // Another page closes 论坛's search, and 我的's pages.
@@ -689,6 +720,14 @@ class MainScreenActivity : AppCompatActivity() {
         settings.setThreadTypeId(forumId, id)
         threadList.setType(id)
         reload()
+    }
+
+    /**
+     * Loads the forum's threads again from the first page; over another screen, while they don't show, they only go,
+     * to load once they show.
+     */
+    private fun refreshThreads() {
+        if (overScreen && (page != Destination.Forums || searching)) threadList.clear() else threadList.refresh()
     }
 
     /** Loads the list again from its first page, its rows giving way to a loading indicator meanwhile. */
@@ -853,8 +892,8 @@ class MainScreenActivity : AppCompatActivity() {
     }
 
     /** Sends a search, as the old search screen did: one request now, and more pages as the user scrolls. */
-    private fun search(query: String, fullText: Boolean, allForums: Boolean) {
-        searchQuery = SearchResults(query, fullText, allForums)
+    private fun search(query: String, fullText: Boolean, allForums: Boolean, fromLink: Boolean = false) {
+        searchQuery = SearchResults(query, fullText, allForums, fromLink = fromLink)
         searchList.init(SimpleListType.SEARCH)
         searchList.setSearch(SearchBean(query = query, isFulltext = fullText, forum = if (allForums) "0" else forumId.toString()))
         searchList.refresh()
@@ -923,7 +962,7 @@ class MainScreenActivity : AppCompatActivity() {
         // A thread deleted from its page, beside the list or on its own screen: once, and only if the forum deleted it.
         if (post != null && post.isDelete && post.fid == forumId && post.floor == 1 && event.status == Constants.STATUS_SUCCESS) {
             postSender.events.take(event)
-            threadList.refresh()
+            refreshThreads()
         }
         if (event.sessionId != sessionId) return
         postSender.events.take(event)
@@ -1004,7 +1043,7 @@ class MainScreenActivity : AppCompatActivity() {
                 } else {
                     updateAccount()
                     loggedOut = false
-                    threadList.refresh()
+                    refreshThreads()
                     chores.afterLogin()
                 }
             } else {
@@ -1061,7 +1100,7 @@ class MainScreenActivity : AppCompatActivity() {
             return
         }
         loggedOut = false
-        threadList.refresh()
+        refreshThreads()
         chores.afterLogin()
         val mine = myPosts
         when {
@@ -1109,6 +1148,8 @@ class MainScreenActivity : AppCompatActivity() {
         const val STATE_SEARCH_QUERY = "search_query"
         const val STATE_SEARCH_FULLTEXT = "search_fulltext"
         const val STATE_SEARCH_ALL_FORUMS = "search_all_forums"
+        const val STATE_SEARCH_FROM_LINK = "search_from_link"
+        const val STATE_OVER_SCREEN = "over_screen"
         const val STATE_THREAD = "thread"
         const val STATE_THREAD_TITLE = "thread_title"
         const val STATE_THREAD_FORUM = "thread_forum"

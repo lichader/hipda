@@ -44,12 +44,15 @@ class UserInfoActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         threadsViewModel.init(SimpleListType.SEARCH_USER_THREADS)
+        // A link to the user's threads shows them from the start, loaded with the profile.
+        val threadsFirst = intent.getBooleanExtra(ARG_THREADS, false)
+        if (threadsFirst && threadsViewModel.search == null) loadThreads()
         val appearance = readAppearance(settings)
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val threads by threadsViewModel.state.collectAsStateWithLifecycle()
             HiPdaTheme(black = appearance.black, wallpaperColors = appearance.wallpaperColors) {
-                UserInfoScreen(viewModel.uid, state, threads, ::onAction)
+                UserInfoScreen(viewModel.uid, state, threads, threadsFirst, ::onAction)
             }
         }
 
@@ -116,5 +119,8 @@ class UserInfoActivity : AppCompatActivity() {
     companion object {
         const val ARG_USERNAME = "USERNAME"
         const val ARG_UID = "UID"
+
+        /** Whether the user's threads show from the start. */
+        const val ARG_THREADS = "THREADS"
     }
 }

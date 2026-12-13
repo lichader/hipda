@@ -119,6 +119,9 @@ internal fun ConversationScreen(
     actions: ConversationActions,
 ) {
     val messages by viewModel.messages.collectAsStateWithLifecycle()
+    // A link names the user by their ID only: their name comes with their messages.
+    @Suppress("NAME_SHADOWING")
+    val author = author.ifEmpty { messages.firstOrNull { it.uid == uid }?.author.orEmpty() }
     val outgoing by viewModel.outgoing.collectAsStateWithLifecycle()
     val waitSeconds by viewModel.waitSeconds.collectAsStateWithLifecycle()
     val clearing by viewModel.clearing.collectAsStateWithLifecycle()

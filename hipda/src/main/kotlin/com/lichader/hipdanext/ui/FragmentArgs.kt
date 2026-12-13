@@ -12,6 +12,9 @@ sealed interface FragmentArgs {
     /** User [uid]'s profile. */
     data class UserInfo(val uid: String) : FragmentArgs
 
+    /** User [uid]'s profile, showing their threads. */
+    data class UserThreads(val uid: String) : FragmentArgs
+
     /** The conversation with user [uid], [username]. */
     data class SmsDetail(val uid: String?, val username: String?) : FragmentArgs
 
@@ -30,7 +33,20 @@ sealed interface FragmentArgs {
 
     data object NewPosts : FragmentArgs
 
-    /** Whether this is a page of the main screen: 消息 on either list, 收藏, 今日新帖 or the search. */
+    /** 论坛's search for [query] in all forums, in the posts' text if [fullText] or else in the titles. */
+    data class SearchFor(val query: String, val fullText: Boolean) : FragmentArgs
+
+    /** 收藏 on 有提醒. */
+    data object Attention : FragmentArgs
+
+    /** 我的帖子. */
+    data object MyThreads : FragmentArgs
+
+    /** 我的回复. */
+    data object MyReplies : FragmentArgs
+
+    /** Whether this is a page of the main screen: 消息 on either list, 收藏 on either, 今日新帖, the search, 我的帖子 or 我的回复. */
     val isMainScreenPage: Boolean
-        get() = this == Sms || this == ThreadNotify || this == Favorite || this == NewPosts || this == Search
+        get() = this == Sms || this == ThreadNotify || this == Favorite || this == NewPosts || this == Search ||
+            this is SearchFor || this == Attention || this == MyThreads || this == MyReplies
 }
