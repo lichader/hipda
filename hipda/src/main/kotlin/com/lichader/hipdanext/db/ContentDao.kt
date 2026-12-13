@@ -68,7 +68,10 @@ class ContentDao @Inject constructor(
         withContext(mDispatcher) { saveDraft(draft, draft.time, username) }
     }
 
-    /** The newest drafts of other posts than [currentSessionId], or null if they could not be read. */
+    /**
+     * The current account's newest drafts of other posts than [currentSessionId], or null if they could not be read.
+     * Another account's drafts are never offered, as [readDraft] restores none.
+     */
     suspend fun savedContents(currentSessionId: String?): Array<Content>? =
         withContext(mDispatcher) { getSavedContents(currentSessionId) }
 
@@ -267,7 +270,10 @@ class ContentDao @Inject constructor(
         }
     }
 
-    /** The newest drafts of other posts than [currentSessionId], or null if they could not be read. */
+    /**
+     * The current account's newest drafts of other posts than [currentSessionId], or null if they could not be read.
+     * Another account's drafts are never offered, as [readDraft] restores none.
+     */
     @Synchronized
     internal fun getSavedContents(currentSessionId: String?): Array<Content>? {
         var contents: Array<Content>? = null
@@ -284,8 +290,8 @@ class ContentDao @Inject constructor(
             db.query(
                 ContentDBHelper.TABLE_NAME,
                 projection,
-                "content is not null and content<>'' and session_id<>?",
-                arrayOf(currentSessionId),
+                "content is not null and content<>'' and session_id<>? and username=?",
+                arrayOf(currentSessionId, mSettings.username),
                 null,
                 null,
                 "time desc",
