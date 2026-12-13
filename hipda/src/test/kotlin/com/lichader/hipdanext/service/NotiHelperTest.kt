@@ -7,8 +7,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lichader.hipdanext.TestSetup
+import com.lichader.hipdanext.data.SettingsForumConfig
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.forum.ForumException
+import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.forum.lists.ListItem
 import com.lichader.hipdanext.forum.lists.ListPage
 import com.lichader.hipdanext.forum.lists.ListsApi
@@ -28,13 +30,17 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBuild
 import java.io.IOException
+import java.net.CookieManager
 
 /** The background check of new messages and notices (W11). */
 @RunWith(AndroidJUnit4::class)
 class NotiHelperTest {
 
     private val api = FakeListsApi()
-    private val noti = NotiHelper(ApplicationProvider.getApplicationContext(), SingletonEntryPoint.get().settings(), api)
+    private val settings = SingletonEntryPoint.get().settings()
+    private val noti = NotiHelper(
+        ApplicationProvider.getApplicationContext(), settings, api, HiPdaEndpoints(SettingsForumConfig(settings, CookieManager().cookieStore)),
+    )
 
     // A message's notification shows its author's avatar, which must not come from the forum's image server.
     @Before

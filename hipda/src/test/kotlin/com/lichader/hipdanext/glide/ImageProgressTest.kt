@@ -33,8 +33,9 @@ class ImageProgressTest {
     fun aDownloadOfKnownLengthReportsItsPercent() {
         val url = "https://img.invalid/known.jpg"
         assertEquals(listOf(25, 100), progress(url) {
-            MyGlideModule.PROGRESS.update(url, 25, 100, false)
-            MyGlideModule.PROGRESS.update(url, 100, 100, true)
+            val listener = MyGlideModule.progress()
+            listener.update(url, 25, 100, false)
+            listener.update(url, 100, 100, true)
         })
     }
 
@@ -42,8 +43,31 @@ class ImageProgressTest {
     fun aDownloadInChunksReportsOnlyItsEnd() {
         val url = "https://img.invalid/chunked.jpg"
         assertEquals("no negative percent", listOf(100), progress(url) {
-            MyGlideModule.PROGRESS.update(url, 4096, -1, false)
-            MyGlideModule.PROGRESS.update(url, 8192, -1, true)
+            val listener = MyGlideModule.progress()
+            listener.update(url, 4096, -1, false)
+            listener.update(url, 8192, -1, true)
+        })
+    }
+
+    @Test
+    fun aDownloadInManySmallReadsReportsEachPercentOnce() {
+        val url = "https://img.invalid/large.jpg"
+        val size = 1_000_000L
+        val got = progress(url) {
+            val listener = MyGlideModule.progress()
+            // Reads of 2 KB, as a slow connection hands them over: about five to a percent.
+            (2048L..size step 2048).forEach { listener.update(url, it, size, false) }
+            listener.update(url, size, size, true)
+        }
+        assertEquals("each percent once, then the end", (0..100).toList() + 100, got)
+    }
+
+    @Test
+    fun eachDownloadCountsItsOwnPercent() {
+        val url = "https://img.invalid/again.jpg"
+        assertEquals("a second download of the same picture reports its percent again", listOf(50, 50), progress(url) {
+            MyGlideModule.progress().update(url, 50, 100, false)
+            MyGlideModule.progress().update(url, 50, 100, false)
         })
     }
 }

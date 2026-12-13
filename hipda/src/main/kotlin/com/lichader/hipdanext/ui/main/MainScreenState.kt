@@ -61,6 +61,8 @@ data class MainScreenState(
     val down: String? = null,
     /** No network: the threads are the ones loaded at this time, under a banner that says so; null otherwise. */
     val offline: Long? = null,
+    /** [offline] is because the forum can't be opened, though the phone has a network, which the banner says instead. */
+    val unreachable: Boolean = false,
     /** How many times the list found no network and asked nothing: each ends a pull, as nothing loads. */
     val offlineTries: Int = 0,
     /** The forum said the session is gone. */

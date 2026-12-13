@@ -15,6 +15,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.em
+import com.lichader.hipdanext.cache.SmallImages
 import com.lichader.hipdanext.ui.thread.smileyRes
 import com.lichader.hipdanext.utils.Utils
 
@@ -25,9 +26,10 @@ private val ImageTag = Regex("<img\\b[^>]*?\\bsrc=\"([^\"]*)\"[^>]*>", RegexOpti
 
 /**
  * A message's HTML as the old screen showed it: leading spaces and breaks dropped, bare web addresses made links,
- * the forum's smileys as the app's own pictures in the line, and other pictures as [图片]. Links go to [onLink].
+ * the forum's smileys, and the pictures it has a copy of ([smallImages]), as the app's own pictures in the line, and
+ * other pictures as [图片]. Links go to [onLink].
  */
-internal fun messageText(html: String, links: TextLinkStyles, onLink: (String) -> Unit): MessageText {
+internal fun messageText(html: String, smallImages: SmallImages?, links: TextLinkStyles, onLink: (String) -> Unit): MessageText {
     var text = html.trim()
     while (text.startsWith("&nbsp;") || text.startsWith("<br>")) {
         text = text.removePrefix("&nbsp;").removePrefix("<br>").trim()
@@ -40,7 +42,7 @@ internal fun messageText(html: String, links: TextLinkStyles, onLink: (String) -
         for (image in ImageTag.findAll(text)) {
             append(AnnotatedString.fromHtml(text.substring(last, image.range.first), links, listener))
             val src = image.groupValues[1]
-            val picture = smileyRes(src)
+            val picture = smileyRes(src, smallImages)
             if (picture != 0) {
                 appendInlineContent(src, "[表情]")
                 smileys[src] = InlineTextContent(Placeholder(1.25.em, 1.25.em, PlaceholderVerticalAlign.TextCenter)) {

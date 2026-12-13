@@ -1509,6 +1509,111 @@ class ThreadScreenViewModelTest {
     }
 
     @Test
+    fun aForumThatCantBeOpenedShowsTheSavedPageUnderTheBannerAndRetryingIsOneRequest() = runTest(dispatcher) {
+        repository.saved[1] = 500
+        repository.error = ForumException.Http(502, "Bad Gateway")
+        val vm = viewModel()
+        vm.open("100", "标题", page = 1, atLastPost = false)
+        advanceUntilIdle()
+
+        assertEquals("asked once, then read from the device", listOf(page(1)), repository.calls)
+        assertEquals(listOf("1-1", "1-2"), vm.pids)
+        assertEquals("loaded when it was saved", 500L, vm.state.value.offline)
+        assertTrue(vm.state.value.unreachable)
+        assertNull(vm.state.value.down)
+        assertNull(vm.state.value.error)
+
+        // Nothing asked by itself.
+        vm.showing(false)
+        vm.showing(true)
+        advanceTimeBy(60 * 60 * 1000L)
+        advanceUntilIdle()
+        assertEquals(listOf(page(1)), repository.calls)
+
+        // 重试 while it is still down: one request, and the saved page stays under the banner.
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf(page(1), page(1)), repository.calls)
+        assertEquals(listOf("1-1", "1-2"), vm.pids)
+        assertTrue(vm.state.value.unreachable)
+
+        repository.error = null
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals("one tap, one request", listOf(page(1), page(1), page(1)), repository.calls)
+        assertNull(vm.state.value.offline)
+        assertFalse(vm.state.value.unreachable)
+    }
+
+    @Test
+    fun aForumThatCantBeOpenedKeepsThePagesShownUnderTheBanner() = runTest(dispatcher) {
+        val vm = openedAtTheEnd(time = 1_000)
+        repository.error = ForumException.Timeout(java.net.SocketTimeoutException())
+
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf("3-1"), vm.pids)
+        assertEquals("loaded when the page came", 1_000L, vm.state.value.offline)
+        assertTrue(vm.state.value.unreachable)
+
+        // A page never saved leaves them as they are.
+        vm.goTo(1)
+        advanceUntilIdle()
+        assertEquals(listOf(3), vm.pages)
+        assertEquals(1_000L, vm.state.value.offline)
+        assertEquals(listOf("last 100", page(3), page(1)), repository.calls)
+    }
+
+    @Test
+    fun withoutANetworkOnlyTheAuthorsPostsComeFromTheDeviceWithTheirUidFromTheFirstPost() = runTest(dispatcher) {
+        repository.savedBy[1 to "200001"] = 700
+        val vm = viewModel()
+        vm.open("100", "标题", page = 1, atLastPost = false)
+        advanceUntilIdle()
+
+        connected = false
+        vm.toggleAuthorOnly()
+        advanceUntilIdle()
+        assertEquals("nothing asked without a network", listOf(page(1)), repository.calls)
+        assertEquals("200001", vm.state.value.authorOnly)
+        assertEquals(700L, vm.state.value.offline)
+        assertFalse(vm.state.value.unreachable)
+    }
+
+    @Test
+    fun withoutANetworkOnlyTheAuthorsPostsFindTheirUidInTheSavedFirstPage() = runTest(dispatcher) {
+        repository.saved[1] = 500
+        repository.saved[2] = 600
+        repository.savedBy[1 to "200001"] = 700
+        connected = false
+        val vm = viewModel()
+        vm.open("100", "标题", page = 2, atLastPost = false)
+        advanceUntilIdle()
+
+        vm.toggleAuthorOnly()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), repository.calls)
+        assertEquals("200001", vm.state.value.authorOnly)
+        assertEquals(listOf(1), vm.pages)
+    }
+
+    @Test
+    fun withoutANetworkAndNoFirstPostOnlyTheAuthorsPostsSaysThereIsNoNetwork() = runTest(dispatcher) {
+        repository.saved[2] = 600
+        connected = false
+        val vm = viewModel()
+        vm.open("100", "标题", page = 2, atLastPost = false)
+        advanceUntilIdle()
+
+        vm.toggleAuthorOnly()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), repository.calls)
+        assertNull(vm.state.value.authorOnly)
+        assertEquals("没有网络", vm.state.value.error)
+        assertEquals(listOf(2), vm.pages)
+    }
+
+    @Test
     fun otherFailuresAreNotAForumThatIsDown() = runTest(dispatcher) {
         repository.error = ForumException.Parse("x")
         val vm = viewModel()
@@ -1660,8 +1765,11 @@ class ThreadScreenViewModelTest {
         /** Pages kept on the device, of everyone's posts, and when they were saved. */
         val saved = mutableMapOf<Int, Long>()
 
+        /** Pages of one author's posts kept on the device, by page and author, and when they were saved. */
+        val savedBy = mutableMapOf<Pair<Int, String>, Long>()
+
         override suspend fun savedPage(tid: String, page: Int, authorId: String?) =
-            saved[page]?.takeIf { authorId == null }?.let { SavedThreadPage(page(page), it) }
+            (if (authorId == null) saved[page] else savedBy[page to authorId])?.let { SavedThreadPage(page(page), it) }
 
         override suspend fun savedLastPage(tid: String) = saved.keys.maxOrNull()?.let { SavedThreadPage(page(it), saved.getValue(it)) }
 

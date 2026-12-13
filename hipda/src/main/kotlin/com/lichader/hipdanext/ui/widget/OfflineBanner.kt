@@ -25,12 +25,12 @@ import com.lichader.hipdanext.R
 import com.lichader.hipdanext.ui.thread.checkedTime
 
 /**
- * 没有网络, over content loaded at [loadedAt] (milliseconds since the epoch): a line that says when, its time today or
- * its date too on another day, and 重试, which asks once.
+ * [title], 没有网络 by default, over content loaded at [loadedAt] (milliseconds since the epoch): a line that says
+ * when, its time today or its date too on another day, and 重试, which asks once.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun OfflineBanner(loadedAt: Long, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun OfflineBanner(loadedAt: Long, onRetry: () -> Unit, modifier: Modifier = Modifier, title: String = "没有网络") {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier
@@ -43,7 +43,7 @@ fun OfflineBanner(loadedAt: Long, onRetry: () -> Unit, modifier: Modifier = Modi
     ) {
         Icon(painterResource(R.drawable.ic_cloud_off), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text("没有网络", style = MaterialTheme.typography.titleSmallEmphasized)
+            Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
             Text("显示的是 ${checkedTime(loadedAt)} 加载的内容", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         TextButton(onClick = onRetry) { Text("重试") }

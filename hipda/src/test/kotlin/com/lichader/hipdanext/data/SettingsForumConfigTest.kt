@@ -20,9 +20,8 @@ class SettingsForumConfigTest {
     private val config = SettingsForumConfig(settings, cookies)
 
     @Test
-    fun endpointsUseTheSameBaseUrlAsHiUtils() {
-        HiUtils.updateBaseUrls(settings)
-        assertEquals(HiUtils.BaseUrl, HiPdaEndpoints(config).baseUrl)
+    fun endpointsAreOnTheSettingsForumServer() {
+        assertEquals(settings.forumServer + "/forum/", HiPdaEndpoints(config).baseUrl)
     }
 
     @Test
@@ -34,8 +33,6 @@ class SettingsForumConfigTest {
             HiUtils.ImageHost + "/forum/uc_server/data/avatar/000/00/00/42_avatar_middle.jpg",
             HiPdaEndpoints(config).avatar("42"),
         )
-        HiUtils.updateBaseUrls(settings)
-        assertEquals(HiUtils.ImageHost + "/forum/", HiUtils.ImageBaseUrl)
     }
 
     @Test

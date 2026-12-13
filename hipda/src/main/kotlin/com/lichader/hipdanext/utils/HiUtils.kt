@@ -1,10 +1,7 @@
 package com.lichader.hipdanext.utils
 
 import android.text.TextUtils
-import androidx.core.text.isDigitsOnly
 import com.lichader.hipdanext.bean.Forum
-import com.lichader.hipdanext.bean.HiSettingsHelper
-import com.lichader.hipdanext.cache.SmallImages
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object HiUtils {
@@ -14,16 +11,8 @@ object HiUtils {
     const val ImageHost = "https://img02.4d4y.com"
     const val AvatarPath = "uc_server/data/avatar/"
     const val CookieDomain = "4d4y.com"
-    const val AvatarSuffix = "_avatar_middle.jpg"
     const val ForumUrlPattern = "." + CookieDomain + "/forum/"
 
-    var BaseUrl: String? = null
-
-    var ImageBaseUrl: String? = null
-    @JvmField
-    var AvatarBaseUrl: String? = null
-
-    private const val AVATAR_BASE = "000000000"
     // max upload file size : 8M
     const val DEFAULT_MAX_UPLOAD_FILE_SIZE = 8 * 1024 * 1024
 
@@ -63,18 +52,6 @@ object HiUtils {
         }
     }
 
-    fun updateBaseUrls(settings: HiSettingsHelper) {
-        val imageHost = settings.imageHost ?: ImageHost
-        val forumServer = settings.forumServer
-
-        BaseUrl = "$forumServer/forum/"
-        ImageBaseUrl = "$imageHost/forum/"
-
-        AvatarBaseUrl = ImageBaseUrl + AvatarPath
-
-        SmallImages.clear()
-    }
-
     /**
      * Whether `url` is on the forum itself: HTTPS, on the forum's domain, under `/forum/`.
      * Only such addresses get the login cookie. A look-alike such as
@@ -103,22 +80,6 @@ object HiUtils {
 
     fun getForumByFid(fid: Int): Forum? {
         return FORUMS_MAP[fid]
-    }
-
-    fun getAvatarUrlByUid(uid: String?): String {
-        if (uid.isNullOrEmpty() ||
-            uid.length > AVATAR_BASE.length ||
-            !uid.isDigitsOnly()
-        )
-            return ""
-
-        val fullUid = AVATAR_BASE.substring(0, AVATAR_BASE.length - uid.length) + uid
-        val url = AvatarBaseUrl +
-            fullUid.substring(0, 3) + "/" +
-            fullUid.substring(3, 5) + "/" +
-            fullUid.substring(5, 7) + "/" +
-            fullUid.substring(7, 9) + AvatarSuffix
-        return url
     }
 
     fun isValidId(id: String?): Boolean {
