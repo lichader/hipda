@@ -59,15 +59,15 @@ class SmileysTest {
 
     @Test
     fun aPostsSmileyIsTheAppsPicture() {
-        for (smiley in all) assertEquals(smiley.code, smiley.picture, smileyRes(address(smiley)))
-        assertEquals(0, smileyRes("https://www.4d4y.com/forum/images/smilies/default/unknown.gif"))
-        assertEquals(0, smileyRes("https://example.invalid/smile.gif"))
+        for (smiley in all) assertEquals(smiley.code, smiley.picture, smileyRes(address(smiley), null))
+        assertEquals(0, smileyRes("https://www.4d4y.com/forum/images/smilies/default/unknown.gif", null))
+        assertEquals(0, smileyRes("https://example.invalid/smile.gif", null))
     }
 
     @Test
     fun aMessagesSmileyIsTheAppsPictureInTheLine() {
         val src = address(Smileys.withCode("{:2_41:}")!!)
-        val words = messageText("好<img src=\"$src\" border=\"0\"><img src=\"https://example.invalid/a.jpg\">", TextLinkStyles()) {}
+        val words = messageText("好<img src=\"$src\" border=\"0\"><img src=\"https://example.invalid/a.jpg\">", null, TextLinkStyles()) {}
         assertEquals(setOf(src), words.smileys.keys)
         assertEquals("好[表情][图片]", words.text.text)
     }

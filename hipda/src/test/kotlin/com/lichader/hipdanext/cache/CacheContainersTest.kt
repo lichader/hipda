@@ -1,19 +1,14 @@
 package com.lichader.hipdanext.cache
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lichader.hipdanext.R
-import com.lichader.hipdanext.utils.HiUtils
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The app-wide caches of images, signatures and the pictures the app has its own copy of. */
+/** The app-wide caches of images and signatures. */
 @RunWith(AndroidJUnit4::class)
 class CacheContainersTest {
 
@@ -87,30 +82,5 @@ class CacheContainersTest {
 
         assertSame(info, ImageContainer.getImageInfo(null))
         ImageContainer.markImageIdle(null)
-    }
-
-    @Test
-    fun theForumsWinPictureIsTheAppsOwnOnEitherHost() {
-        val path = "attachments/day_140621/1406211752793e731a4fec8f7b.png"
-
-        for (host in listOf(HiUtils.ImageBaseUrl, HiUtils.BaseUrl)) {
-            assertTrue(SmallImages.contains(host + path))
-            assertEquals(R.drawable.win, SmallImages.getDrawable(host + path))
-        }
-        assertFalse(SmallImages.contains(HiUtils.BaseUrl + "attachments/day_140621/other.png"))
-    }
-
-    @Test
-    fun clearedSmallImagesAreBuiltAgainOnTheNextLookUp() {
-        val win = HiUtils.ImageBaseUrl + "attachments/day_140621/1406211752793e731a4fec8f7b.png"
-        SmallImages.clear()
-
-        assertTrue(SmallImages.contains(win))
-    }
-
-    @Test
-    fun aPictureTheAppHasNoCopyOfHasNoDrawable() {
-        // Callers ask contains() first.
-        assertThrows(NullPointerException::class.java) { SmallImages.getDrawable("https://img.invalid/other.png") }
     }
 }

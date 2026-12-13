@@ -25,6 +25,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +57,7 @@ import com.lichader.hipdanext.bean.ContentImg
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.bean.PostBean
 import com.lichader.hipdanext.bean.PrePostInfoBean
+import com.lichader.hipdanext.cache.SmallImages
 import com.lichader.hipdanext.db.Draft
 import com.lichader.hipdanext.db.HistoryDao
 import com.lichader.hipdanext.forum.HiPdaEndpoints
@@ -252,6 +254,7 @@ fun ThreadPane(
         extras.copy(forumName = HiUtils.getForumByFid(state.fid)?.name.orEmpty())
     } else extras
     val tabletop = layout == WindowLayout.Tabletop
+    val smallImages = remember(services) { SmallImages(services.endpoints) }
     val reporting by report.state.collectAsStateWithLifecycle()
     if (reporting.shown) ReportSheet(reporting, report::setReason, report::send, report::dismiss)
     // The thread stays in the same place in the tree whether or not the editor shows, so it keeps where the reader is.
@@ -295,17 +298,19 @@ fun ThreadPane(
                     )
                 }
             }
-            ThreadScreen(
-                state, shown, snackbar, viewModel::scrolled, actions.saved, tabletop && args == null, viewModel::reading, replyBar, card,
-            ) { action ->
-                when (action) {
-                    ThreadAction.Back, ThreadAction.Login -> close() // Logging in is on the main screen.
-                    ThreadAction.CloseReply -> quickReply = null
-                    is ThreadAction.ChangeAppearance -> onAppearance(action.appearance)
-                    is ThreadAction.Report -> report.open(
-                        state.fid.takeIf { it > 0 } ?: request.fid, state.tid, action.post.pid, "#${action.post.floor} · ${action.post.author}",
-                    )
-                    else -> actions.handle(action)
+            CompositionLocalProvider(LocalSmallImages provides smallImages) {
+                ThreadScreen(
+                    state, shown, snackbar, viewModel::scrolled, actions.saved, tabletop && args == null, viewModel::reading, replyBar, card,
+                ) { action ->
+                    when (action) {
+                        ThreadAction.Back, ThreadAction.Login -> close() // Logging in is on the main screen.
+                        ThreadAction.CloseReply -> quickReply = null
+                        is ThreadAction.ChangeAppearance -> onAppearance(action.appearance)
+                        is ThreadAction.Report -> report.open(
+                            state.fid.takeIf { it > 0 } ?: request.fid, state.tid, action.post.pid, "#${action.post.floor} · ${action.post.author}",
+                        )
+                        else -> actions.handle(action)
+                    }
                 }
             }
         }
