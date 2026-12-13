@@ -1,6 +1,6 @@
 # TD-35: Emoji rendering rescans the full draft on each edit
 
-Category: Images, memory, and caching. Status: deferred to v2.
+Category: Images, memory, and caching. Status: open.
 
 **P3 · Maintenance.** `EmojiEditText.onTextChanged()` invokes `addEmojis()` for the whole text; that method removes all existing emoji spans and scans the entire draft, including per-character matching work. The attachment matcher also relies on a fixed 32-character lookahead.
 
@@ -11,5 +11,7 @@ Source: `EmojiEditText` and `EmojiHandler.addEmojis()` in the `emoji` module (re
 **Decision 2026-12-02:** deferred to v2. The owner decided not to fix findings in the View-based screens that the Compose redesign (decision D1 in the [layering plan](../architecture-layering-plan.md)) replaces. Check the redesigned screen against this finding instead, so that it does not come back.
 
 **Update 2026-12-05:** the `emoji` module is gone. `PostTextBox.onTextChanged()` calls `SmileySpans.update()`, which still rescans the whole draft on each edit. The image code has no fixed lookahead any more: its id runs to the next `[/attachimg]`.
+
+**Update 2026-12-13 (re-check against `43d64916`):** still open. On each edit `PostTextBox.onTextChanged()` still rescans the whole draft twice: `SmileySpans.update()` for the smileys and `drawImages()` for the image blocks. Each scan is linear and checks a character against the smileys' first characters before matching, so the cost is small; nobody has measured a slow draft. Measure typing in a long smiley-heavy draft before changing it.
 
 [Review context, evidence definitions, and priorities](README.md).
