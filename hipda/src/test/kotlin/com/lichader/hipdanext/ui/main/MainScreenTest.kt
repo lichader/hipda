@@ -411,7 +411,8 @@ class MainScreenTest {
         compose.onNodeWithText("3").assertIsDisplayed()
         // The badge's number alone doesn't say what it counts.
         compose.onNode(hasText("消息") and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "3 条新消息")).assertIsDisplayed()
-        assertEquals("论坛 is this screen", listOf(MainAction.Open(Destination.Favorites)), taps)
+        // 论坛 is this screen, at its top: it refreshes instead of opening it again.
+        assertEquals(listOf(MainAction.Refresh, MainAction.Open(Destination.Favorites)), taps)
     }
 
     @Test
@@ -829,6 +830,47 @@ class MainScreenTest {
         assertEquals("where it was left", where, scrolledBy(), 0f)
         tab("我的").performClick()
         compose.waitUntil(10_000) { compose.waitForIdle(); scrolledBy() == 0f }
+    }
+
+    /**
+     * 论坛's button scrolls the list to the top; tapped with the list there, it refreshes the list once, as pulling does,
+     * and not again while that refresh runs.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h480dp")
+    fun theForumsButtonScrollsToTheTopThenRefreshesOnce() {
+        show(state((1..30).map { thread("$it") }))
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        compose.waitForIdle()
+        tab("论坛").performClick()
+        compose.waitUntil(10_000) { compose.waitForIdle(); scrolledBy() == 0f }
+        assertEquals(emptyList<MainAction>(), taps)
+        tab("论坛").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(MainAction.Refresh), taps)
+        tab("论坛").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(MainAction.Refresh), taps)
+    }
+
+    /** While the list loads, its button asks for nothing more. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theForumsButtonDoesNotRefreshAListThatIsLoading() {
+        show(state(loading = true))
+        tab("论坛").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<MainAction>(), taps)
+    }
+
+    /** 我的 is on the device: its button, at the top, asks for nothing. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theMeButtonAtTheTopDoesNothing() {
+        show(meState())
+        tab("我的").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<MainAction>(), taps)
     }
 
     private val savedOne = ListItem(tid = "21", title = "收藏的帖子一", time = "user_1 2024-6-30 09:51", forum = "Discovery")

@@ -17,7 +17,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,7 +39,9 @@ import androidx.compose.ui.unit.dp
 /**
  * A page in the list's place, inside [contentPadding] but for its bottom, which the list runs on under. With
  * [onRefresh], pulling refreshes it: the indicator shows until that load ends, or until [resetKey] changes, as well
- * as while [refreshing]. Without, as for search results, pulling does nothing, so it shows nothing either.
+ * as while [refreshing]. Tapping the navigation bar's current button with the list at its top refreshes it the same
+ * way (see [ScrollToTopEffect]), but not while it is loading or refreshing. Without, as for search results, pulling
+ * does nothing, so it shows nothing either.
  */
 @Composable
 internal fun RefreshFrame(
@@ -59,22 +63,29 @@ internal fun RefreshFrame(
             end = contentPadding.calculateEndPadding(direction),
         )
     if (onRefresh != null) {
+        val refresh = {
+            pulled = true
+            onRefresh()
+        }
+        val busy = pulled || refreshing || loading
         PullToRefreshBox(
             isRefreshing = pulled || refreshing,
-            onRefresh = {
-                pulled = true
-                onRefresh()
-            },
+            onRefresh = refresh,
             modifier = modifier,
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(LocalRefreshPage provides refresh.takeUnless { busy }) { content() }
+        }
     } else {
         Box(modifier, content = content)
     }
 }
 
+/** Refreshes the page as pulling it does; null where the page doesn't refresh, or is already loading. */
+internal val LocalRefreshPage = compositionLocalOf<(() -> Unit)?> { null }
+
 /**
- * A page's list, which scrolls to the top when the navigation bar's current button is tapped. Its end has room for
+ * A page's list, which scrolls to the top when the navigation bar's current button is tapped, or refreshes if it is
+ * there already. Its end has room for
  * the navigation bar, [bar] tall, and [endRoom] more, so nothing covers the last row.
  */
 @Composable
