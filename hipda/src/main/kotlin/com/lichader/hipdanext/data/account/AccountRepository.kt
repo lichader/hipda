@@ -4,6 +4,8 @@ import com.lichader.hipdanext.async.StickyEvents
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.data.blacklist.BlockedKeywords
 import com.lichader.hipdanext.data.favorites.FavoritesCache
+import com.lichader.hipdanext.data.thread.SavedThreadPages
+import com.lichader.hipdanext.di.ApplicationScope
 import com.lichader.hipdanext.forum.ForumConfig
 import com.lichader.hipdanext.forum.ForumException
 import com.lichader.hipdanext.forum.auth.AuthApi
@@ -11,10 +13,12 @@ import com.lichader.hipdanext.forum.auth.Credentials
 import com.lichader.hipdanext.forum.auth.LoginResult
 import com.lichader.hipdanext.okhttp.AccountCookieJars
 import com.lichader.hipdanext.service.NotiHelper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.net.CookieStore
@@ -112,7 +116,7 @@ interface AccountRepository {
      */
     suspend fun login(credentials: Credentials): LoginOutcome
 
-    /** Forgets the account: credentials, session cookies and the account's cached data. */
+    /** Forgets the account: credentials, session cookies and the account's cached data, its saved thread pages too. */
     fun logout()
 
     /**
@@ -129,7 +133,7 @@ interface AccountRepository {
      */
     fun switchTo(username: String): Boolean
 
-    /** Takes [username] off the saved accounts, and drops the session cookies put away for it. */
+    /** Takes [username] off the saved accounts, and drops the session cookies put away for it and its saved thread pages. */
     fun forget(username: String)
 }
 
@@ -143,6 +147,8 @@ class DefaultAccountRepository @Inject constructor(
     private val notiHelper: NotiHelper,
     private val favoritesCache: FavoritesCache,
     private val keywords: BlockedKeywords,
+    private val savedPages: SavedThreadPages,
+    @ApplicationScope private val scope: CoroutineScope,
 ) : AccountRepository {
 
     private val _generation = MutableStateFlow(0)
@@ -242,6 +248,7 @@ class DefaultAccountRepository @Inject constructor(
         val uid = currentUid()
         cookieStore.removeAll()
         if (uid.isNotEmpty()) jars.forget(uid)
+        forgetPages(uid)
         signOut()
     }
 
@@ -273,8 +280,16 @@ class DefaultAccountRepository @Inject constructor(
     }
 
     override fun forget(username: String) {
-        settings.getProfile(username)?.uid?.takeIf { it.isNotEmpty() }?.let(jars::forget)
+        settings.getProfile(username)?.uid?.takeIf { it.isNotEmpty() }?.let {
+            jars.forget(it)
+            forgetPages(it)
+        }
         settings.removeProfile(username)
+    }
+
+    /** Deletes the thread pages saved for account [uid], off the main thread. */
+    private fun forgetPages(uid: String) {
+        if (uid.isNotEmpty()) scope.launch { savedPages.forget(uid) }
     }
 
     /** The current account's uid; until a page told it after a login, the one saved with the account. */

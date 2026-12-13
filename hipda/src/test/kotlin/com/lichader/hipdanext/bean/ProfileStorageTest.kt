@@ -8,12 +8,15 @@ import com.google.gson.reflect.TypeToken
 import com.lichader.hipdanext.TestSetup
 import com.lichader.hipdanext.data.account.DefaultAccountRepository
 import com.lichader.hipdanext.data.blacklist.DefaultBlockedKeywords
+import com.lichader.hipdanext.data.thread.FileSavedThreadPages
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.forum.ForumConfig
 import com.lichader.hipdanext.forum.auth.AuthApi
 import com.lichader.hipdanext.forum.auth.Credentials
 import com.lichader.hipdanext.forum.auth.LoginResult
 import com.lichader.hipdanext.okhttp.PersistentCookieStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -113,6 +116,8 @@ class ProfileStorageTest {
             services.notiHelper(),
             services.favoritesCache(),
             DefaultBlockedKeywords(context, settings),
+            FileSavedThreadPages(context, settings),
+            CoroutineScope(Dispatchers.Unconfined),
         )
 
         assertEquals(setOf("someone", "other"), settings.profiles.values.map { it.username }.toSet())
