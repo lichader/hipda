@@ -33,7 +33,7 @@ internal val HiPdaTypography = Typography(
     labelMedium = Base.labelMedium.unspaced(),
     labelSmall = Base.labelSmall.unspaced(),
     // The forum's name on list screens.
-    displaySmallEmphasized = Base.displaySmall.copy(fontWeight = FontWeight(620), letterSpacing = (-0.25).sp),
+    displaySmallEmphasized = Base.displaySmall.unspaced().copy(fontWeight = FontWeight(620)),
     // The thread title.
     headlineMediumEmphasized = Base.headlineMedium.unspaced().copy(fontWeight = FontWeight(600)),
     // The hero card.
