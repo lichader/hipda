@@ -1,6 +1,6 @@
 # TD-48: Navigation and keyboard layout depend on legacy window behavior
 
-Category: Build, architecture, and product quality. Status: partly addressed; the rest deferred to v2.
+Category: Build, architecture, and product quality. Status: closed.
 
 **P2 · Risk.** Activity Back handling uses legacy overrides, swipe-back reparents the decor and invokes hidden translucency methods while swallowing failures, and emoji/keyboard layout relies on display-height heuristics and manual content resizing. These mechanisms need explicit lifecycle and window-inset ownership on modern Android and resizable devices. The reported swipe-completion flash remains a hypothesis requiring device evidence.
 
@@ -17,5 +17,7 @@ Source: [BaseActivity.java:130](../../hipda/src/main/java/com/lichader/hipdanext
 **Update 2026-12-05:** `BaseActivity` and its inset padding are deleted; no screen extended it after the old screens went.
 
 **Update 2026-12-05:** the `emoji` module is gone with `EmojiPopup`. The Compose editor and conversation open their smiley panel as high as the keyboard was, from the IME insets.
+
+**Update 2026-12-13 (re-check against `43d64916`):** closed. With `EmojiPopup` and `BaseActivity` gone, nothing guesses the keyboard's height from the display; the editor and conversation size their smiley panel from the IME insets. Keyboard visibility after rotation is tracked in the [Android 17 migration](../android-17-migration.md).
 
 [Review context, evidence definitions, and priorities](README.md).

@@ -1,6 +1,6 @@
 # TD-25: Retained fragments outlive their view and activity references
 
-Category: Lifecycle and background work. Status: partly addressed; the rest deferred to v2.
+Category: Lifecycle and background work. Status: closed.
 
 **P2 · Risk.** `BaseFragment` uses `setRetainInstance(true)`, keeps UI references, and cleans the emoji popup in `onDestroy()` rather than `onDestroyView()`. Jobs and AsyncTasks retain supplied Activity contexts, while delayed callbacks capture fragments/views. New views can replace references before old listeners or dialogs are cleaned.
 
@@ -15,5 +15,7 @@ Source: [BaseFragment.java:101](../../hipda/src/main/java/com/lichader/hipdanext
 **Decision 2026-12-02:** the rest is deferred to v2. What is left, the emoji popup cleanup in `onDestroy()` and the delayed callbacks that capture fragments and views, is in the View-based screens that the Compose redesign (decision D1) replaces; the owner decided not to fix it there.
 
 **Update 2026-12-05:** `BaseFragment` is deleted: no screen is a fragment any more, so nothing is retained.
+
+**Update 2026-12-13 (re-check against `43d64916`):** closed. `BaseFragment` went in #173; no screen is a fragment, no UI code calls `postDelayed`, and the screens keep their state in ViewModels.
 
 [Review context, evidence definitions, and priorities](README.md).
