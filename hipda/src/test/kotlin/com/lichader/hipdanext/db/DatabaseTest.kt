@@ -240,10 +240,21 @@ class DatabaseTest {
             db.version = 2
         }
 
+        val settings = SingletonEntryPoint.get().settings()
+        val username = settings.username
+        settings.username = "作者甲"
+        try {
+            assertVersion2DraftsUpgraded()
+        } finally {
+            settings.username = username
+        }
+    }
+
+    private fun assertVersion2DraftsUpgraded() {
         val helper = ContentDBHelper(context, SingletonEntryPoint.get().settings())
         val upgraded = ContentDao(helper, SingletonEntryPoint.get().settings())
 
-        // 恢复输入内容 still offers its text, which it adds to the post.
+        // 恢复输入内容 still offers its text, which it adds to the post, to its account.
         val old = upgraded.getSavedContents(reply("3000001", "").key)!!.single()
         assertEquals(listOf("6f1c0d2e-old", "作者甲", "旧草稿"), listOf(old.sessionId, old.username, old.content))
         // A complete draft is saved and read back beside it.

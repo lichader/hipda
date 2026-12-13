@@ -223,6 +223,19 @@ class DraftsTest {
     }
 
     @Test
+    fun onlyTheCurrentAccountsDraftsAreOffered() {
+        settings.username = "作者甲"
+        save(draft(PostHelper.MODE_REPLY_THREAD, tid = "3000002", content = "甲的草稿"))
+        settings.username = "作者乙"
+        save(draft(PostHelper.MODE_REPLY_THREAD, tid = "3000003", content = "乙的草稿"))
+        val current = Draft.key(PostHelper.MODE_REPLY_THREAD, 2, "3000001", null)
+
+        assertEquals(listOf("乙的草稿"), drafts.getSavedContents(current)!!.map { it.content })
+        settings.username = "作者甲"
+        assertEquals(listOf("甲的草稿"), drafts.getSavedContents(current)!!.map { it.content })
+    }
+
+    @Test
     fun aNewThreadKeepsItsPoll() {
         val thread = draft(PostHelper.MODE_NEW_THREAD, fid = 6, tid = null, subject = "晚饭吃什么", content = "投个票")
         assertRoundTrip(thread.copy(poll = PollInput(listOf("面", "饭", "", "饺子"), true, "3", true, "7", hideResults = true, overt = true)))
