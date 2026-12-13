@@ -46,13 +46,10 @@ class UpgradeMigration @Inject constructor(
             }
             // The old search screen kept its last queries in this file; nothing has read it since that screen went.
             context.deleteSharedPreferences(OLD_SEARCH_QUERIES)
-            // 头像显示 and 屏幕方向 went: avatars always show and the screen follows the system's rotation. 使用UTF8编码
-            // went too: each page's charset is worked out from the page.
-            prefs.edit {
-                remove(OLD_AVATAR_LOAD_TYPE)
-                remove(OLD_SCREEN_ORIENTATION)
-                remove(OLD_ENCODE_UTF8)
-            }
+            // The values of settings that went; nothing reads them.
+            prefs.edit { REMOVED_SETTINGS.forEach { remove(it) } }
+            // The old smiley keyboard kept its height beside the recent smileys.
+            context.getSharedPreferences(SMILEYS_FILE, Context.MODE_PRIVATE).edit { remove(OLD_KEYBOARD_HEIGHT) }
             settings.installedVersion = currentVersion
         }
         // The commit after "+" doesn't make a version newer.
@@ -62,9 +59,24 @@ class UpgradeMigration @Inject constructor(
     companion object {
         private const val OLD_SEARCH_QUERIES = "saved_historty"
         private const val OLD_BS_TYPE_ID = "PERF_BS_TYPE_ID"
-        private const val OLD_AVATAR_LOAD_TYPE = "PERF_AVATAR_LOAD_TYPE"
-        private const val OLD_SCREEN_ORIENTATION = "PERF_SCREEN_ORIENTATION"
-        private const val OLD_ENCODE_UTF8 = "PERF_ENCODEUTF8"
+        private const val SMILEYS_FILE = "emoji-recent-manager"
+        private const val OLD_KEYBOARD_HEIGHT = "PREF_KEYBOARD_HEIGHT"
+
+        /** The keys of settings the app no longer has, whose values older versions saved. */
+        private val REMOVED_SETTINGS = listOf(
+            // 头像显示 and 屏幕方向: avatars always show and the screen follows the system's rotation.
+            "PERF_AVATAR_LOAD_TYPE", "PERF_SCREEN_ORIENTATION",
+            // 使用UTF8编码: each page's charset is worked out from the page.
+            "PERF_ENCODEUTF8",
+            // The old screens' settings: round avatars, hiding the app bar and the floating button, the button on the
+            // left, the lists' touch feedback, the frequent menus, the navigation bar colour, swipe-back, the switches
+            // to the redesigned main screen and thread page, and the old light theme.
+            "PERF_CIRCLE_AVATAR", "PERF_APP_BAR_COLLAPSIBLE", "PERF_FAB_AUTO_HIDE", "PERF_FAB_LEFT_SIDE", "PERF_CLICK_EFFECT",
+            "PERF_FREQ_MENUS", "PERF_NAVBAR_COLORED", "PERF_GESTURE_BACK", "PERF_NEW_MAIN_SCREEN", "PERF_NEW_THREAD_SCREEN",
+            "PERF_DAY_THEME",
+            // Image loading on Wi-Fi and on mobile data; the removed update check's switch and last check.
+            "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY", "PERF_AUTO_UPDATE_CHECK", "PERF_LAST_UPDATE_CHECK",
+        )
 
 
         /**

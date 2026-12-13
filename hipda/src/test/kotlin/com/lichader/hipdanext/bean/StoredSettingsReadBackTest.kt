@@ -100,7 +100,7 @@ class StoredSettingsReadBackTest {
 
         HiSettingsHelper(context, store).forgetSavedPassword()
 
-        assertEquals(mapOf("PERF_USERNAME" to "someone", "PERF_PROFILES" to """{"SOMEONE":{"username":"someone","uid":"100001","lastLogin":0}}"""), store.all)
+        assertEquals(mapOf("PERF_USERNAME" to "someone", "PERF_PROFILES" to """{"SOMEONE":{"username":"someone","uid":"100001"}}"""), store.all)
     }
 
     @Test
