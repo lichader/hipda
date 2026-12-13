@@ -270,6 +270,7 @@ class MainScreenActivity : AppCompatActivity() {
                 refreshingSaved = list.refreshingSaved,
                 down = list.down,
                 offline = list.offline,
+                unreachable = list.unreachable,
                 offlineTries = offlineTries,
                 loggedOut = loggedOut,
                 account = account,

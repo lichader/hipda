@@ -281,15 +281,15 @@ class ThreadListViewModelTest {
     }
 
     @Test
-    fun aForumThatCantBeOpenedSaysWhyInPlaceOfTheListAndAsksNothingByItself() = runTest(dispatcher) {
-        saved.lists[2 to null] = listOf(summary("1"))
+    fun aForumThatCantBeOpenedSaysWhyInPlaceOfTheListWhenNothingIsSavedAndAsksNothingByItself() = runTest(dispatcher) {
         repository.error = ForumException.Http(502, "Bad Gateway")
         val viewModel = createViewModel()
 
         viewModel.start()
         advanceUntilIdle()
         assertEquals("论坛服务器返回 502，通常过一会儿就好。", viewModel.state.value.down)
-        assertEquals("the page, not the saved rows", emptyList<String>(), viewModel.tids())
+        assertEquals(emptyList<String>(), viewModel.tids())
+        assertEquals(null, viewModel.state.value.offline)
         assertFalse(viewModel.isLoading)
         assertEquals("no message besides the page", emptyList<Event>(), events)
 
@@ -298,6 +298,89 @@ class ThreadListViewModelTest {
         viewModel.loadMore()
         advanceUntilIdle()
         assertEquals(listOf(1), repository.requested)
+    }
+
+    @Test
+    fun aForumThatCantBeOpenedShowsTheSavedPageUnderTheBannerAndRetryingIsOneRequest() = runTest(dispatcher) {
+        saved.lists[2 to null] = listOf(summary("1"), summary("2"))
+        repository.error = ForumException.Http(502, "Bad Gateway")
+        val viewModel = createViewModel()
+
+        viewModel.start()
+        advanceUntilIdle()
+        val state = viewModel.state.value
+        assertEquals(listOf("1", "2"), viewModel.tids())
+        assertEquals(SAVED_AT, state.offline)
+        assertTrue(state.unreachable)
+        assertEquals("the saved rows, not the page", null, state.down)
+        assertFalse(state.loading || state.refreshingSaved)
+        assertEquals(listOf(Event.Offline), events)
+
+        // Recreated, or scrolled: nothing is asked for until the user does.
+        viewModel.start()
+        viewModel.loadMore()
+        advanceUntilIdle()
+        assertEquals(listOf(1), repository.requested)
+
+        // 重试 while it is still down: one request, and the saved rows stay under the banner.
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf(1, 1), repository.requested)
+        assertEquals(listOf("1", "2"), viewModel.tids())
+        assertTrue(viewModel.state.value.unreachable)
+
+        repository.error = null
+        repository.pages[1] = (1..10).map(Int::toString)
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals("one tap, one request", listOf(1, 1, 1), repository.requested)
+        assertEquals(10, viewModel.tids().size)
+        assertEquals(null, viewModel.state.value.offline)
+        assertFalse(viewModel.state.value.unreachable)
+    }
+
+    @Test
+    fun aForumThatCantBeOpenedKeepsTheLoadedListUnderTheBanner() = runTest(dispatcher) {
+        repository.pages[1] = (1..10).map(Int::toString)
+        val viewModel = createViewModel()
+        viewModel.start()
+        advanceUntilIdle()
+
+        repository.error = ForumException.Timeout(java.net.SocketTimeoutException())
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(10, viewModel.tids().size)
+        assertEquals("loaded when the first page came", NOW, viewModel.state.value.offline)
+        assertTrue(viewModel.state.value.unreachable)
+        assertEquals(null, viewModel.state.value.down)
+        assertEquals(listOf(1, 1), repository.requested)
+    }
+
+    @Test
+    fun anotherTypeWithTheForumDownShowsItsSavedPageOrSaysWhy() = runTest(dispatcher) {
+        repository.pages[1] = (1..10).map(Int::toString)
+        repository.types[1] = listOf(ThreadType("", "全部"), ThreadType("9", "聚会"), ThreadType("7", "汽车"))
+        saved.lists[2 to "9"] = listOf(summary("90"))
+        val viewModel = createViewModel()
+        viewModel.start()
+        advanceUntilIdle()
+
+        repository.error = ForumException.Http(503, "Service Unavailable")
+        viewModel.setType("9")
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(listOf("90"), viewModel.tids())
+        assertEquals(SAVED_AT, viewModel.state.value.offline)
+        assertTrue(viewModel.state.value.unreachable)
+        assertEquals("the forum's types stay", repository.types[1], viewModel.state.value.types)
+
+        viewModel.setType("7")
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), viewModel.tids())
+        assertEquals("论坛服务器返回 503，通常过一会儿就好。", viewModel.state.value.down)
+        assertEquals(listOf(1, 1, 1), repository.requested)
     }
 
     @Test

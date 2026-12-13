@@ -5,6 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lichader.hipdanext.data.blacklist.DefaultBlacklistRepository
 import com.lichader.hipdanext.data.blacklist.DefaultBlockedKeywords
+import com.lichader.hipdanext.data.thread.FileSavedThreadPages
+import com.lichader.hipdanext.forum.parser.PageHeader
+import com.lichader.hipdanext.forum.thread.ThreadPage
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.forum.blacklist.BlacklistApi
 import com.lichader.hipdanext.forum.ForumConfig
@@ -16,8 +19,10 @@ import com.lichader.hipdanext.forum.lists.SavedThreads
 import com.lichader.hipdanext.okhttp.PersistentCookieStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -51,6 +56,9 @@ class AccountRepositoryTest {
         override val userAgent = "test"
         override val sessionKey: String? get() = cookies.cookies.firstOrNull { it.name == "cdb_auth" }?.value
     }
+    private val pages = FileSavedThreadPages(ApplicationProvider.getApplicationContext(), settings)
+    /** The application scope's work, such as deleting an account's saved pages, which the tests wait for. */
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private lateinit var account: DefaultAccountRepository
 
     /** What the screens heard, with the requests sent by then. */
@@ -63,7 +71,9 @@ class AccountRepositoryTest {
         settings.password = "secret"
         settings.secQuestion = "1"
         settings.secAnswer = "answer"
-        account = DefaultAccountRepository(api, settings, config, cookies, cookies, services.notiHelper(), services.favoritesCache(), keywords)
+        account = DefaultAccountRepository(
+            api, settings, config, cookies, cookies, services.notiHelper(), services.favoritesCache(), keywords, pages, background,
+        )
         listening.launch {
             account.loginEvents.events.collect { event ->
                 heard += when (event) {
@@ -76,7 +86,11 @@ class AccountRepositoryTest {
     }
 
     @After
-    fun tearDown() = listening.cancel()
+    fun tearDown() {
+        listening.cancel()
+        background.cancel()
+        java.io.File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "thread-pages").deleteRecursively()
+    }
 
     @Test
     fun aLoginIsToldAsItStartsAndEnds() = runBlocking {
@@ -437,6 +451,49 @@ class AccountRepositoryTest {
         assertFalse(cookiePrefs.contains("account.100001"))
         assertFalse(account.switchTo("user_a"))
         assertEquals("the current one stays", "auth_b", config.sessionKey)
+    }
+
+    /** Saves a page of thread [tid] for the account with [uid], as reading it did. */
+    private fun savePage(uid: String, tid: String) = runBlocking {
+        val current = settings.uid
+        settings.uid = uid
+        pages.save(ThreadPage(tid, 2, "主题", 1, 1, emptyList(), null, PageHeader(uid, "user", 0), html = "<html>$tid</html>"), null)
+        settings.uid = current
+    }
+
+    /** Whether the account with [uid] has thread [tid]'s first page saved. */
+    private fun hasPage(uid: String, tid: String): Boolean = runBlocking {
+        val current = settings.uid
+        settings.uid = uid
+        pages.page(tid, 1, null).also { settings.uid = current } != null
+    }
+
+    @Test
+    fun logoutDeletesOnlyThatAccountsSavedThreadPages() {
+        logInAs("user_a", "100001", "auth_a")
+        logInAs("user_b", "100002", "auth_b")
+        savePage("100001", "1")
+        savePage("100002", "2")
+
+        account.logout()
+        runBlocking { background.coroutineContext.job.children.forEach { it.join() } }
+
+        assertFalse(hasPage("100002", "2"))
+        assertTrue("the other account's stay", hasPage("100001", "1"))
+    }
+
+    @Test
+    fun aRemovedAccountsSavedThreadPagesGoToo() {
+        logInAs("user_a", "100001", "auth_a")
+        logInAs("user_b", "100002", "auth_b")
+        savePage("100001", "1")
+        savePage("100002", "2")
+
+        account.forget("user_a")
+        runBlocking { background.coroutineContext.job.children.forEach { it.join() } }
+
+        assertFalse(hasPage("100001", "1"))
+        assertTrue("the current account's stay", hasPage("100002", "2"))
     }
 
     @Test
