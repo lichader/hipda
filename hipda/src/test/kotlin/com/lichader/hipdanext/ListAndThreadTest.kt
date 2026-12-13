@@ -496,7 +496,7 @@ class ListAndThreadTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun onAPhoneMyPostsOpensFromMeOnItsTabAndSwitchesToMyReplies() {
+    fun onAPhoneMyPostsAndMyRepliesEachOpenFromMeOnItsTab() {
         signIn()
         ActivityScenario.launch(MainScreenActivity::class.java).use { scenario ->
             waitFor("主题 3")
@@ -508,16 +508,20 @@ class ListAndThreadTest {
             tab("我的").assertIsSelected()
             assertEquals("one request for the page", 1, requested.count { "my.php?item=threads" in it })
 
-            compose.onNode(hasText("我的回复") and isToggleable()).performClick()
+            // No buttons switch to the other list: it opens from 我的, as a page of its own.
+            compose.onNode(hasText("我的回复") and isToggleable()).assertDoesNotExist()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithText("我的回复").performClick()
             waitFor("回复 1")
+            compose.onNodeWithText("在我的回复中搜索").assertIsDisplayed()
             assertEquals("one request for the other list", 1, requested.count { "my.php?item=posts" in it })
             assertEquals(1, requested.count { "my.php?item=threads" in it })
 
-            // The page and its tab last through recreation, without loading again.
+            // The page lasts through recreation, without loading again.
             val requests = server.requestCount
             scenario.recreate()
             waitFor("回复 1")
-            compose.onNode(hasText("我的回复") and isToggleable()).assertIsOn()
+            compose.onNodeWithText("在我的回复中搜索").assertIsDisplayed()
             assertEquals(requests, server.requestCount)
 
             // A reply opens its post.
@@ -546,7 +550,7 @@ class ListAndThreadTest {
             tab("我的").performClick()
             compose.onNodeWithText("我的回复").performClick()
             waitFor("回复 1")
-            compose.onNode(hasText("我的回复") and isToggleable()).assertIsOn()
+            compose.onNodeWithText("在我的回复中搜索").assertIsDisplayed()
             tab("论坛").performClick()
             compose.onNodeWithContentDescription("发帖").assertIsDisplayed()
 

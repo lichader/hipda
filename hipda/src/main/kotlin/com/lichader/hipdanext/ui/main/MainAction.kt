@@ -63,8 +63,6 @@ sealed interface MainAction {
     data class OpenPost(val item: Message, val atLastPage: Boolean = false) : MainAction
     data object RefreshNewPosts : MainAction
     data object LoadMoreNewPosts : MainAction
-    /** Shows [list] on the 我的帖子 page. */
-    data class SwitchMyPosts(val list: MyPosts) : MainAction
     data object RefreshMyPosts : MainAction
     data object LoadMoreMyPosts : MainAction
     data class Open(val destination: Destination) : MainAction

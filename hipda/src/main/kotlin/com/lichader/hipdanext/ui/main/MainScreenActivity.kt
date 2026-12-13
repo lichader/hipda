@@ -575,7 +575,6 @@ class MainScreenActivity : AppCompatActivity() {
             is MainAction.OpenPost -> openPost(action.item, action.atLastPage)
             MainAction.RefreshNewPosts -> newPosts.refresh()
             MainAction.LoadMoreNewPosts -> newPosts.loadMore()
-            is MainAction.SwitchMyPosts -> if (action.list != myPosts) showMyPosts(action.list)
             MainAction.RefreshMyPosts -> myPosts?.let { myList(it).refresh() }
             MainAction.LoadMoreMyPosts -> myPosts?.let { myList(it).loadMore() }
             is MainAction.SortByPostTime -> {
