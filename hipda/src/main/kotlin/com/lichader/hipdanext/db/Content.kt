@@ -1,6 +1,5 @@
 package com.lichader.hipdanext.db
 
-import android.text.TextUtils
 import com.lichader.hipdanext.utils.Utils
 import java.util.Date
 
@@ -16,7 +15,7 @@ class Content(
 ) {
 
     val desc: String
-        get() = (if (TextUtils.isEmpty(username)) "" else "<$username> ") + "输入于 " +
+        get() = "输入于 " +
             Utils.shortyTime(Date(time)) +
             "，共 " + Utils.getWordCount(content) + " 字"
 }
