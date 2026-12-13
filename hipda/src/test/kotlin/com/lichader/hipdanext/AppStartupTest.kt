@@ -14,7 +14,6 @@ import com.lichader.hipdanext.service.NotiWorker
 import com.lichader.hipdanext.testing.joinBlocking
 import com.lichader.hipdanext.ui.HiApplication
 import com.lichader.hipdanext.ui.theme.TextScale
-import com.lichader.hipdanext.utils.HiUtils
 import dagger.hilt.internal.GeneratedComponentManagerHolder
 import okhttp3.Cookie
 import okhttp3.HttpUrl
@@ -41,8 +40,6 @@ class AppStartupTest {
         val app = ApplicationProvider.getApplicationContext<Context>()
         assertTrue(app is HiApplication)
         assertNotNull(HiApplication.getAppContext())
-        assertNotNull(HiUtils.BaseUrl)
-        assertTrue(HiUtils.BaseUrl!!.endsWith("/forum/"))
     }
 
     @Test

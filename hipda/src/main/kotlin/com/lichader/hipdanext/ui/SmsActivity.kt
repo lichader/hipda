@@ -6,18 +6,22 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lichader.hipdanext.bean.HiSettingsHelper
+import com.lichader.hipdanext.cache.SmallImages
 import com.lichader.hipdanext.data.messages.ConversationsChanged
 import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.ui.conversation.ConversationActions
 import com.lichader.hipdanext.ui.conversation.ConversationScreen
 import com.lichader.hipdanext.ui.main.AvatarSource
 import com.lichader.hipdanext.ui.main.readAppearance
+import com.lichader.hipdanext.ui.thread.LocalSmallImages
 import com.lichader.hipdanext.ui.theme.HiPdaTheme
 import com.lichader.hipdanext.ui.theme.TextScale
 import com.lichader.hipdanext.utils.UIUtils
@@ -58,11 +62,13 @@ class SmsActivity : AppCompatActivity() {
                 key(uid) {
                     val viewModel: ConversationViewModel = viewModel(key = "conversation-$uid")
                     viewModel.setUser(uid)
-                    ConversationScreen(
-                        viewModel, uid, author, settings,
-                        avatars = AvatarSource(endpoints::avatar),
-                        actions = actions,
-                    )
+                    CompositionLocalProvider(LocalSmallImages provides remember { SmallImages(endpoints) }) {
+                        ConversationScreen(
+                            viewModel, uid, author, settings,
+                            avatars = AvatarSource(endpoints::avatar),
+                            actions = actions,
+                        )
+                    }
                 }
             }
         }
