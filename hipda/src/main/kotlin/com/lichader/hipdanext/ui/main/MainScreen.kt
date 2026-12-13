@@ -146,8 +146,8 @@ fun MainScreen(
                                 // 我的帖子 and 全部浏览记录 are 我的's: its button stays selected, and brings 我的 back.
                                 val subPage = state.myPosts != null || state.allHistory
                                 FloatingNavigationBar(state.page, state.unreadMessages, state.drafts.unsent) { destination ->
-                                    // The current page's button scrolls its list to the top; another page's opens it
-                                    // where it was left.
+                                    // The current page's button scrolls its list to the top, or refreshes it if it is
+                                    // there; another page's opens it where it was left.
                                     if (destination == state.page && !subPage) {
                                         scrollToTop.request()
                                     } else {
