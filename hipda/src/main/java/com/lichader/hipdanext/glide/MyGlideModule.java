@@ -76,15 +76,23 @@ public class MyGlideModule extends AppGlideModule {
         GlideHelper.initDefaultFiles();
     }
 
-    /** A picture's download in percent. A response of unknown length, sent in chunks, reports only its end. */
-    static final ProgressListener PROGRESS = (url, bytesRead, contentLength, done) -> {
-        if (done) {
-            ImageEvents.send(new GlideImageEvent(url, 100, ImageInfo.IN_PROGRESS));
-        } else if (contentLength > 0) {
-            int progress = (int) Math.round((100.0 * bytesRead) / contentLength);
-            ImageEvents.send(new GlideImageEvent(url, progress, ImageInfo.IN_PROGRESS));
-        }
-    };
+    /**
+     * One picture's download in percent, each percent once, so a large picture read in many small parts sends about a
+     * hundred events, not one per read (TD-36). A response of unknown length, sent in chunks, reports only its end.
+     */
+    static ProgressListener progress() {
+        int[] last = {-1};
+        return (url, bytesRead, contentLength, done) -> {
+            if (done) {
+                ImageEvents.send(new GlideImageEvent(url, 100, ImageInfo.IN_PROGRESS));
+            } else if (contentLength > 0) {
+                int progress = (int) Math.round((100.0 * bytesRead) / contentLength);
+                if (progress == last[0]) return;
+                last[0] = progress;
+                ImageEvents.send(new GlideImageEvent(url, progress, ImageInfo.IN_PROGRESS));
+            }
+        };
+    }
 
     @Override
     public void registerComponents(@NonNull Context context, @NonNull Glide glide, @NonNull Registry registry) {
@@ -109,7 +117,7 @@ public class MyGlideModule extends AppGlideModule {
                     return originalResponse;
                 }
                 return originalResponse.newBuilder()
-                        .body(new ProgressResponseBody(url, originalResponse.body(), PROGRESS))
+                        .body(new ProgressResponseBody(url, originalResponse.body(), progress()))
                         .build();
             }
         });
