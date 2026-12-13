@@ -116,7 +116,7 @@ fun MainScreen(
                                         )
                                     }
                                     state.myPosts != null -> SearchAppBar(state, openDrawer, onAction) {
-                                        SearchField(query, { query = it }, "在我的帖子中搜索")
+                                        SearchField(query, { query = it }, "在${state.myPosts.label}中搜索")
                                     }
                                     state.page == Destination.NewPosts -> SearchAppBar(state, openDrawer, onAction) {
                                         SearchField(query, { query = it }, "在新帖中搜索")
@@ -201,19 +201,14 @@ fun MainScreen(
                                         val mine = state.myPosts
                                         PostItems(
                                             state, if (mine == MyPosts.Threads) state.myThreads else state.myReplies,
-                                            heading = "我的帖子",
+                                            heading = mine.label,
                                             emptyText = if (mine == MyPosts.Threads) "还没有发过帖子" else "还没有回复过",
                                             filter = query,
                                             contentPadding = padding,
                                             onOpen = { item, last -> onAction(MainAction.OpenPost(item, last)) },
                                             onRefresh = { onAction(MainAction.RefreshMyPosts) },
                                             onLoadMore = { onAction(MainAction.LoadMoreMyPosts) },
-                                        ) {
-                                            val lists = MyPosts.entries
-                                            ConnectedButtons(lists.map { it.label }, lists.indexOf(mine)) {
-                                                onAction(MainAction.SwitchMyPosts(lists[it]))
-                                            }
-                                        }
+                                        )
                                     }
                                     state.page == Destination.NewPosts -> PostItems(
                                         state, state.newPosts,
