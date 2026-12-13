@@ -37,7 +37,6 @@ class DefaultForumServerRepositoryTest {
         assertEquals(1, site.calls)
         assertEquals(HiUtils.ForumServer, settings.forumServer)
         assertEquals("https://img.invalid", settings.imageHost)
-        assertEquals("https://img.invalid/forum/", HiUtils.ImageBaseUrl)
     }
 
     @Test
@@ -71,7 +70,6 @@ class DefaultForumServerRepositoryTest {
         repository.update(force = true)
 
         assertEquals("https://previous.invalid", settings.imageHost)
-        assertEquals("https://previous.invalid/forum/", HiUtils.ImageBaseUrl)
     }
 
     @Test
@@ -82,7 +80,6 @@ class DefaultForumServerRepositoryTest {
         repository.update(force = false)
 
         assertEquals(HiUtils.ImageHost, settings.imageHost)
-        assertEquals(HiUtils.ImageHost + "/forum/", HiUtils.ImageBaseUrl)
         assertTrue("still counts as read", settings.getLongValue(HiSettingsHelper.PERF_IMAGE_HOST_UPDATE_TIME, 0) > 0)
     }
 

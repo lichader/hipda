@@ -13,7 +13,6 @@ import com.lichader.hipdanext.okhttp.CachedDns
 import com.lichader.hipdanext.okhttp.OkHttpHelper
 import com.lichader.hipdanext.ui.main.MainScreenActivity
 import com.lichader.hipdanext.ui.theme.AppFont
-import com.lichader.hipdanext.utils.HiUtils
 import com.lichader.hipdanext.utils.Logger
 import com.lichader.hipdanext.utils.SimpleExceptionHandler
 import com.lichader.hipdanext.utils.UIUtils
@@ -74,7 +73,6 @@ class HiApplication : Application(), Application.ActivityLifecycleCallbacks, Con
             mSettings.get().font = ""
             Logger.e(e)
         }
-        HiUtils.updateBaseUrls(mSettings.get())
     }
 
     /** WorkManager is initialized on first use with this configuration, see the manifest. */
