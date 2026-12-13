@@ -20,6 +20,7 @@ Use JDK 21 (pinned in `gradle/gradle-daemon-jvm.properties`; `.sdkmanrc` names t
 - `./gradlew :hipda:testDebugUnitTest`: run the Robolectric unit tests (JVM, no device needed).
 - `./gradlew :forum:test`: run the site adapter's tests against HTML fixtures and OkHttp `MockWebServer`.
 - `./gradlew :forum:jacocoTestReport :hipda:createDebugUnitTestCoverageReport`: run both test suites and record coverage. HTML reports land in `forum/build/reports/jacoco/test/html/` and `hipda/build/reports/coverage/test/debug/`; `python3 scripts/coverage-summary.py` prints the totals.
+- Dependency versions are locked (`gradle.lockfile`s) and their checksums verified (`gradle/verification-metadata.xml`); after changing a dependency, update both as `docs/dependencies.md` says.
 
 ## Coding Style & Naming Conventions
 

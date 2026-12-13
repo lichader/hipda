@@ -21,12 +21,22 @@ buildscript {
         // Checks :forum against the Android API the app supports (S1).
         classpath 'ru.vyarus:gradle-animalsniffer-plugin:2.0.1'
     }
+    // The plugins' versions are locked too, in buildscript-gradle.lockfile (docs/dependencies.md).
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
 }
 
 allprojects {
     repositories {
         mavenCentral()
         google()
+    }
+    // Every configuration resolves to the versions in the project's gradle.lockfile. Not strict: AGP resolves internal
+    // configurations that only some tasks use, and one without an entry shouldn't fail the build. Gradle also checks
+    // each downloaded file against gradle/verification-metadata.xml. docs/dependencies.md says how to update both.
+    dependencyLocking {
+        lockAllConfigurations()
     }
 }
 
