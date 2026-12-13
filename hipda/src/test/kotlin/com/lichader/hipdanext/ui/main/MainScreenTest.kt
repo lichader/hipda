@@ -1335,10 +1335,11 @@ class MainScreenTest {
     @Config(qualifiers = "w411dp-h891dp")
     fun myPostsIsAPageOfMeThatFiltersAndOpensRows() {
         show(myPostsState())
-        // The heading, not the button.
-        compose.onNode(hasText("我的帖子") and isToggleable().not() and hasClickAction().not()).assertIsDisplayed()
+        compose.onNodeWithText("我的帖子").assertIsDisplayed()
         compose.onNodeWithText("在我的帖子中搜索").assertIsDisplayed()
-        compose.onNode(hasText("我的帖子") and isToggleable()).assertIsOn()
+        // Each list is a page of its own: there are no buttons to switch to the other.
+        compose.onNode(isToggleable()).assertDoesNotExist()
+        compose.onNodeWithText("我的回复").assertDoesNotExist()
         tab("我的").assertIsSelected()
         listOf("论坛", "新帖", "收藏", "消息").forEach { tab(it).assertIsNotSelected() }
         compose.onNodeWithContentDescription("发帖").assertDoesNotExist()
@@ -1352,14 +1353,15 @@ class MainScreenTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun myPostsSwitchesToMyRepliesAndOpensAReplyByItsPost() {
+    fun myRepliesIsItsOwnPageAndOpensAReplyByItsPost() {
         show(myPostsState(MyPosts.Replies))
-        compose.onNode(hasText("我的回复") and isToggleable()).assertIsOn()
+        compose.onNodeWithText("我的回复").assertIsDisplayed()
+        compose.onNodeWithText("在我的回复中搜索").assertIsDisplayed()
+        compose.onNodeWithText("我的帖子").assertDoesNotExist()
         compose.onNodeWithText("我也想要").assertIsDisplayed()
         compose.onNodeWithText("周末骑车去哪里").assertDoesNotExist()
         compose.onNodeWithText("出一台显示器").performClick()
-        compose.onNode(hasText("我的帖子") and isToggleable()).performClick()
-        assertEquals(listOf(MainAction.OpenPost(myReply), MainAction.SwitchMyPosts(MyPosts.Threads)), taps)
+        assertEquals(listOf(MainAction.OpenPost(myReply)), taps)
     }
 
     @Test

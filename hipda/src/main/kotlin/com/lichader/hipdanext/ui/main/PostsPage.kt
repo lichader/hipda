@@ -62,7 +62,7 @@ data class SearchResults(
     val wait: Int? = null,
 )
 
-/** The two lists of 我的帖子, as the buttons on the page switch them. */
+/** The user's two lists, each a page of 我的 that its row opens, with its [label] as the heading. */
 enum class MyPosts(val label: String) { Threads("我的帖子"), Replies("我的回复") }
 
 /** The user a post is from, if the list names one. */
