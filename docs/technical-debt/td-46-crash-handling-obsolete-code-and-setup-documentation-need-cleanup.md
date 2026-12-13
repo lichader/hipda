@@ -1,6 +1,6 @@
 # TD-46: Crash handling, obsolete code, and setup documentation need cleanup
 
-Category: Build, architecture, and product quality. Status: partly addressed; settings restart still exits the process.
+Category: Build, architecture, and product quality. Status: fixed.
 
 **P3 · Maintenance.** The global exception handler starts a Looper thread without shutdown and blocks for two seconds before delegating. `Utils.restartActivity()` calls System.exit(0). There are unused source candidates such as ThreadImageDecoder, SerializableCookie, and SwipeBackActivity; the README references an absent Fabric example and removed camera permission.
 
@@ -29,5 +29,7 @@ Source: [SimpleExceptionHandler.java:20](../../hipda/src/main/java/com/lichader/
 **Update 2026-12-11:** ViewPump is gone. The few Views left, the snackbars and the message and download-manager dialogs, take the font through `AppFont.applyTo` once they are made.
 
 Still open: after a cache clear, the main screen ends the process with `exitProcess(0)` on the way back from the settings.
+
+**Update 2026-12-13 (fix):** after 清除图片缓存 the main screen no longer ends the process. On the way back from the settings it empties Glide's memory cache, so the pictures and avatars held in memory go as they went with the process, and starts itself afresh in place of every screen (`FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`), as before. `MainScreenRecreationTest` checks that it starts a new main screen in the same process and finishes the old one; on the old code the test process ends there and the tests after it never run. On the API 37 emulator: after the clear and 返回, the new main screen shows the thread list with the avatars downloaded again, the process ID is the same, and the task holds only the new main screen.
 
 [Review context, evidence definitions, and priorities](README.md).

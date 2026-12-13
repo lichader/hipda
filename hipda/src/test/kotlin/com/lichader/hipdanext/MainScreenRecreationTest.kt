@@ -1,14 +1,17 @@
 package com.lichader.hipdanext
 
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import androidx.compose.runtime.MutableState
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.okhttp.CachedDns
+import com.lichader.hipdanext.ui.HiApplication
 import com.lichader.hipdanext.ui.main.LoginViewModel
 import com.lichader.hipdanext.ui.main.MainScreenActivity
 import com.lichader.hipdanext.utils.HiUtils
@@ -70,6 +73,7 @@ class MainScreenRecreationTest {
 
     @After
     fun tearDown() {
+        HiApplication.setSettingStatus(HiApplication.IDLE)
         settings.username = ""
         settings.forumServer = forumServer
         server.shutdown()
@@ -143,6 +147,27 @@ class MainScreenRecreationTest {
             dns.remember()
         }
         assertFalse("leaving the screen clears it", dns.remembers())
+    }
+
+    @Test
+    fun afterACacheClearTheMainScreenStartsAfreshInTheSameProcess() {
+        launch().use { scenario ->
+            idleUntil { scenario.loggedOut() }
+            lateinit var activity: MainScreenActivity
+            scenario.onActivity { activity = it }
+            // The settings cleared the image cache; the user comes back to the main screen. The old code ended the
+            // process here, which ends this test's too.
+            HiApplication.setSettingStatus(HiApplication.RESTART)
+            scenario.moveToState(Lifecycle.State.STARTED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            assertEquals("asked once", HiApplication.IDLE, HiApplication.getSettingStatus())
+            assertTrue("this screen goes", activity.isFinishing)
+            val next = shadowOf(activity).nextStartedActivity
+            assertEquals(MainScreenActivity::class.java.name, next.component?.className)
+            val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            assertEquals("in place of every screen", flags, next.flags and flags)
+        }
     }
 
     private val CachedDns.cache: MutableMap<String, Any>
