@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.text.TextUtils
 import androidx.annotation.WorkerThread
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.createBitmap
@@ -15,6 +14,7 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.lichader.hipdanext.R
 import com.lichader.hipdanext.bean.HiSettingsHelper
+import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.ui.HiApplication
 import com.lichader.hipdanext.utils.HiUtils
 import com.lichader.hipdanext.utils.Logger
@@ -163,17 +163,15 @@ object GlideHelper {
         return bitmap
     }
 
-    fun getCurrentUserIcon(settings: HiSettingsHelper): Drawable? {
+    fun getCurrentUserIcon(settings: HiSettingsHelper, endpoints: HiPdaEndpoints): Drawable? {
         if (CURRENT_USER_ICON == null)
-            refreshUserIcon(HiApplication.getAppContext(), settings)
+            refreshUserIcon(HiApplication.getAppContext(), settings, endpoints)
         return CURRENT_USER_ICON
     }
 
-    fun refreshUserIcon(context: Context, settings: HiSettingsHelper) {
+    fun refreshUserIcon(context: Context, settings: HiSettingsHelper, endpoints: HiPdaEndpoints) {
         CURRENT_USER_ICON = null
-        val avatarUrl = HiUtils.getAvatarUrlByUid(settings.uid)
-        if (TextUtils.isEmpty(avatarUrl))
-            return
+        val avatarUrl = endpoints.avatar(settings.uid) ?: return
         Glide.with(context)
             .asDrawable()
             .load(AvatarModel(avatarUrl))

@@ -7,7 +7,6 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.di.SingletonEntryPoint
-import com.lichader.hipdanext.utils.HiUtils
 
 /** Shared set-up for Robolectric tests. */
 object TestSetup {
@@ -42,7 +41,6 @@ object TestSetup {
         settings.forumServer = server
         settings.imageHost = imageHost
         settings.setLongValue(HiSettingsHelper.PERF_IMAGE_HOST_UPDATE_TIME, System.currentTimeMillis())
-        HiUtils.updateBaseUrls(settings)
     }
 
     /** The forum and its pictures and avatars at `server`. */

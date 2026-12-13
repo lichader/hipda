@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +61,9 @@ import com.lichader.hipdanext.ui.theme.HiPdaTheme
 import com.lichader.hipdanext.ui.theme.TextScale
 import com.lichader.hipdanext.ui.thread.ThreadScreenViewModel.LoadedPage
 import com.lichader.hipdanext.ui.thread.ThreadScreenViewModel.PageLoad
-import com.lichader.hipdanext.utils.HiUtils
+import com.lichader.hipdanext.cache.SmallImages
+import com.lichader.hipdanext.forum.ForumConfig
+import com.lichader.hipdanext.forum.HiPdaEndpoints
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -594,8 +598,8 @@ class ThreadScreenTest {
         compose.onNodeWithText("说明书.pdf").performClick()
         assertEquals(listOf(ThreadAction.Tap(PostTap.Attachment("https://www.4d4y.com/forum/attachment.php?aid=1", "说明书.pdf"))), actions)
 
-        assertEquals(R.drawable.default_smile, smileyRes("https://www.4d4y.com/forum/images/smilies/default/smile.gif"))
-        assertEquals(0, smileyRes("https://example.invalid/smile.gif"))
+        assertEquals(R.drawable.default_smile, smileyRes("https://www.4d4y.com/forum/images/smilies/default/smile.gif", null))
+        assertEquals(0, smileyRes("https://example.invalid/smile.gif", null))
     }
 
     // A phone's screen, so the poll fits above the floating toolbar.
@@ -1045,7 +1049,25 @@ class ThreadScreenTest {
 
     @Test
     fun thePicturesTheAppHasAreItsOwn() {
-        assertEquals(R.drawable.win, smileyRes(HiUtils.BaseUrl + "attachments/day_140621/1406211752793e731a4fec8f7b.png"))
+        val endpoints = HiPdaEndpoints(object : ForumConfig {
+            override val forumServer = "https://forum.invalid"
+            override val imageHost = "https://img.invalid"
+            override val userAgent = "hipda-next"
+            override val sessionKey: String? = null
+        })
+        val smallImages = SmallImages(endpoints)
+        val win = "attachments/day_140621/1406211752793e731a4fec8f7b.png"
+        for (url in endpoints.forumFile(win)) assertEquals(url, R.drawable.win, smileyRes(url, smallImages))
+        assertEquals(0, smileyRes("https://example.invalid/forum/$win", smallImages))
+        assertEquals(0, smileyRes("https://forum.invalid/forum/attachments/day_140621/other.png", smallImages))
+
+        // In a post it shows in the line, as a smiley does.
+        compose.setContent {
+            CompositionLocalProvider(LocalSmallImages provides smallImages) {
+                PostBody(listOf(Part.Text("好", RunStyle()), Part.ExternalImage("https://img.invalid/forum/$win")), TextStyle()) {}
+            }
+        }
+        compose.onNodeWithText("好[表情]").assertExists()
     }
 
     @Test

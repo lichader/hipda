@@ -16,6 +16,7 @@ import com.lichader.hipdanext.async.StickyEvents
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.bean.NotificationBean
 import com.lichader.hipdanext.forum.ForumException
+import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.forum.lists.ListItem
 import com.lichader.hipdanext.forum.lists.ListsApi
 import com.lichader.hipdanext.glide.GlideHelper
@@ -42,6 +43,7 @@ class NotiHelper @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: HiSettingsHelper,
     private val lists: ListsApi,
+    private val endpoints: HiPdaEndpoints,
 ) {
 
     /** The counts last read; changed only here, under [lock], and read by the screens. */
@@ -218,7 +220,7 @@ class NotiHelper @Inject constructor(
             if (smsCount == 1) {
                 title = "$username 的短消息"
                 content = smsContent
-                val avatarFile = GlideHelper.getAvatarFile(context, HiUtils.getAvatarUrlByUid(uid))
+                val avatarFile = GlideHelper.getAvatarFile(context, endpoints.avatar(uid.orEmpty()))
                 if (avatarFile != null && avatarFile.exists()) {
                     val options = BitmapFactory.Options()
                     options.inPreferredConfig = Bitmap.Config.ARGB_8888

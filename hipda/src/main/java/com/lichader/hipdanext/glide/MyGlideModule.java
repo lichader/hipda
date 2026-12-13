@@ -14,12 +14,12 @@ import com.bumptech.glide.module.AppGlideModule;
 
 import com.lichader.hipdanext.bean.HiSettingsHelper;
 import com.lichader.hipdanext.cache.ImageInfo;
+import com.lichader.hipdanext.forum.HiPdaEndpoints;
 import com.lichader.hipdanext.okhttp.CachedDns;
 import com.lichader.hipdanext.okhttp.OkHttpHelper;
 import com.lichader.hipdanext.okhttp.ProgressListener;
 import com.lichader.hipdanext.okhttp.ProgressResponseBody;
 import com.lichader.hipdanext.okhttp.RetryIntercepter;
-import com.lichader.hipdanext.utils.HiUtils;
 import com.lichader.hipdanext.utils.Logger;
 import com.lichader.hipdanext.utils.Utils;
 
@@ -50,6 +50,8 @@ public class MyGlideModule extends AppGlideModule {
         HiSettingsHelper settings();
 
         CachedDns cachedDns();
+
+        HiPdaEndpoints endpoints();
     }
 
     private static Dependencies dependencies(Context context) {
@@ -107,13 +109,14 @@ public class MyGlideModule extends AppGlideModule {
         }
         builder.addInterceptor(new RetryIntercepter());
 
+        HiPdaEndpoints endpoints = dependencies(context).endpoints();
         builder.addInterceptor(new Interceptor() {
             @Override
             public Response intercept(Chain chain) throws IOException {
                 Response originalResponse = chain.proceed(chain.request());
                 String url = chain.request().url().toString();
                 //avatar don't need a progress listener
-                if (url.startsWith(HiUtils.AvatarBaseUrl)) {
+                if (endpoints.isAvatar(url)) {
                     return originalResponse;
                 }
                 return originalResponse.newBuilder()
