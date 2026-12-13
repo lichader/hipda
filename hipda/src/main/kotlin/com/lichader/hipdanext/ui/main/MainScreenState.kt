@@ -8,6 +8,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.lichader.hipdanext.R
@@ -118,8 +119,8 @@ data class MainScreenState(
 )
 
 /**
- * Taps on the current page's button in the navigation bar, as a count the visible list watches: it scrolls to the top
- * each time the count grows (see [ScrollToTopEffect]).
+ * Taps on the current page's button in the navigation bar, as a count the visible list watches: it scrolls to the top,
+ * or refreshes if it is there, each time the count grows (see [ScrollToTopEffect]).
  */
 @Stable
 class ScrollToTopRequests {
@@ -135,17 +136,23 @@ internal val LocalScrollToTop = staticCompositionLocalOf { ScrollToTopRequests()
 
 /**
  * Scrolls [listState] back to the top when the navigation bar's current button is tapped. A long list jumps near the
- * top first, so it never animates through many rows. It only scrolls: nothing is requested from the forum.
+ * top first, so it never animates through many rows. A list already at the top refreshes instead, as pulling it does
+ * ([LocalRefreshPage]): one request, and none while the page is loading or where it doesn't refresh, such as 我的.
  */
 @Composable
 internal fun ScrollToTopEffect(listState: LazyListState) {
     val requests = LocalScrollToTop.current
+    val refresh by rememberUpdatedState(LocalRefreshPage.current)
     // Only requests made while this list shows count; a list that comes back starts from the current count.
     val seen = remember { requests.count }
     LaunchedEffect(requests.count) {
         if (requests.count != seen) {
-            if (listState.firstVisibleItemIndex > NearTopIndex) listState.scrollToItem(NearTopIndex)
-            listState.animateScrollToItem(0)
+            if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                refresh?.invoke()
+            } else {
+                if (listState.firstVisibleItemIndex > NearTopIndex) listState.scrollToItem(NearTopIndex)
+                listState.animateScrollToItem(0)
+            }
         }
     }
 }
