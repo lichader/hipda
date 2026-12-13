@@ -38,9 +38,17 @@ class HiPdaEndpoints(private val config: ForumConfig) {
     fun avatar(uid: String): String? {
         if (uid.isEmpty() || uid.length > AVATAR_DIGITS || !uid.all { it in '0'..'9' }) return null
         val digits = uid.padStart(AVATAR_DIGITS, '0')
-        return config.imageHost + "/forum/uc_server/data/avatar/" + digits.substring(0, 3) + "/" +
+        return avatarFolder() + digits.substring(0, 3) + "/" +
             digits.substring(3, 5) + "/" + digits.substring(5, 7) + "/" + digits.substring(7, 9) + "_avatar_middle.jpg"
     }
+
+    /** Whether [url] is in the image server's avatar folder, as [avatar]'s addresses are. */
+    fun isAvatar(url: String): Boolean = url.startsWith(avatarFolder())
+
+    private fun avatarFolder(): String = config.imageHost + "/forum/uc_server/data/avatar/"
+
+    /** A file in the forum's folder, such as an attachment, at [path]: on the image server, then on the forum server. */
+    fun forumFile(path: String): List<String> = listOf(config.imageHost + "/forum/" + path, baseUrl + path)
 
     fun notices(): String = baseUrl + "notice.php"
 

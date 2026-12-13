@@ -21,8 +21,10 @@ import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.data.account.AccountRepository
 import com.lichader.hipdanext.data.account.LoginEvent
 import com.lichader.hipdanext.data.account.LoginOutcome
+import com.lichader.hipdanext.data.SettingsForumConfig
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.forum.ForumException
+import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.forum.lists.ListItem
 import com.lichader.hipdanext.forum.lists.ListPage
 import com.lichader.hipdanext.forum.lists.ListsApi
@@ -41,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import java.io.IOException
+import java.net.CookieManager
 import java.util.concurrent.TimeUnit
 
 /** The background check: when it asks the forum, and what it tells WorkManager. */
@@ -57,7 +60,7 @@ class NotiWorkerTest {
     fun setUp() = TestSetup.offline()
 
     private fun runWorker(): Result {
-        val noti = NotiHelper(context, settings, api)
+        val noti = NotiHelper(context, settings, api, HiPdaEndpoints(SettingsForumConfig(settings, CookieManager().cookieStore)))
         val worker = TestListenableWorkerBuilder<NotiWorker>(context)
             .setWorkerFactory(object : WorkerFactory() {
                 override fun createWorker(appContext: Context, workerClassName: String, params: WorkerParameters) =

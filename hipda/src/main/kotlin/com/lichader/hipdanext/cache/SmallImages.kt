@@ -1,38 +1,20 @@
 package com.lichader.hipdanext.cache
 
 import com.lichader.hipdanext.R
-import com.lichader.hipdanext.utils.HiUtils
+import com.lichader.hipdanext.forum.HiPdaEndpoints
 
 /**
- * cache small images
+ * Pictures on the forum that the app has its own copy of, found by their address on the image server or the forum
+ * server, as the site adapter's [HiPdaEndpoints] gives it.
  */
-object SmallImages {
+class SmallImages(private val endpoints: HiPdaEndpoints) {
 
-    // Published only once filled, so another thread never sees it empty.
-    @Volatile
-    private var IMAGES: Map<String?, Int>? = null
+    /** The app's picture for [url]; 0 if it has none. */
+    fun drawable(url: String): Int =
+        PICTURES.entries.firstOrNull { (path, _) -> url in endpoints.forumFile(path) }?.value ?: 0
 
-    private fun getImages(): Map<String?, Int> {
-        IMAGES?.let { return it }
-        synchronized(SmallImages::class.java) {
-            IMAGES?.let { return it }
-            val images = HashMap<String?, Int>()
-            images[HiUtils.ImageBaseUrl + "attachments/day_140621/1406211752793e731a4fec8f7b.png"] = R.drawable.win
-            images[HiUtils.BaseUrl + "attachments/day_140621/1406211752793e731a4fec8f7b.png"] = R.drawable.win
-            IMAGES = images
-            return images
-        }
-    }
-
-    fun contains(url: String?): Boolean {
-        return getImages().containsKey(url)
-    }
-
-    fun getDrawable(url: String?): Int {
-        return getImages()[url]!!
-    }
-
-    fun clear() {
-        IMAGES = null
+    private companion object {
+        /** Each picture's path in the forum's folder. */
+        val PICTURES = mapOf("attachments/day_140621/1406211752793e731a4fec8f7b.png" to R.drawable.win)
     }
 }

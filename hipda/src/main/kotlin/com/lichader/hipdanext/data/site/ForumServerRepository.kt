@@ -38,7 +38,6 @@ class DefaultForumServerRepository @Inject constructor(
         settings.forumServer = HiUtils.ForumServer
         // A site that names no image host leaves the last known one, else the default: never null.
         settings.imageHost = siteApi.imageHost() ?: settings.imageHost ?: HiUtils.ImageHost
-        HiUtils.updateBaseUrls(settings)
         settings.setLongValue(HiSettingsHelper.PERF_IMAGE_HOST_UPDATE_TIME, System.currentTimeMillis())
     }
 

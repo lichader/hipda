@@ -80,6 +80,7 @@ import com.lichader.hipdanext.ui.post.SmileyTextBox
 import com.lichader.hipdanext.ui.post.SmileyToggle
 import com.lichader.hipdanext.ui.post.SmileysOrKeyboard
 import com.lichader.hipdanext.ui.post.rememberSmileyInput
+import com.lichader.hipdanext.ui.thread.LocalSmallImages
 import com.lichader.hipdanext.ui.theme.WindowLayout
 import com.lichader.hipdanext.ui.theme.currentWindowLayout
 import com.lichader.hipdanext.ui.theme.font
@@ -307,7 +308,8 @@ private fun Received(message: ListItem, mine: Boolean, settings: HiSettingsHelpe
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val links = TextLinkStyles(SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline))
-    val words = remember(message.info, links) { messageText(message.info.orEmpty(), links, actions.onLink) }
+    val smallImages = LocalSmallImages.current
+    val words = remember(message.info, links, smallImages) { messageText(message.info.orEmpty(), smallImages, links, actions.onLink) }
     val copy = {
         val text = Utils.fromHtmlAndStrip(message.info.orEmpty())
         if (text.isNotEmpty()) {
