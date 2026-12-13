@@ -14,12 +14,12 @@ import com.bumptech.glide.module.AppGlideModule;
 
 import com.lichader.hipdanext.bean.HiSettingsHelper;
 import com.lichader.hipdanext.cache.ImageInfo;
+import com.lichader.hipdanext.forum.HiPdaEndpoints;
 import com.lichader.hipdanext.okhttp.CachedDns;
 import com.lichader.hipdanext.okhttp.OkHttpHelper;
 import com.lichader.hipdanext.okhttp.ProgressListener;
 import com.lichader.hipdanext.okhttp.ProgressResponseBody;
 import com.lichader.hipdanext.okhttp.RetryIntercepter;
-import com.lichader.hipdanext.utils.HiUtils;
 import com.lichader.hipdanext.utils.Logger;
 import com.lichader.hipdanext.utils.Utils;
 
@@ -50,6 +50,8 @@ public class MyGlideModule extends AppGlideModule {
         HiSettingsHelper settings();
 
         CachedDns cachedDns();
+
+        HiPdaEndpoints endpoints();
     }
 
     private static Dependencies dependencies(Context context) {
@@ -76,15 +78,23 @@ public class MyGlideModule extends AppGlideModule {
         GlideHelper.initDefaultFiles();
     }
 
-    /** A picture's download in percent. A response of unknown length, sent in chunks, reports only its end. */
-    static final ProgressListener PROGRESS = (url, bytesRead, contentLength, done) -> {
-        if (done) {
-            ImageEvents.send(new GlideImageEvent(url, 100, ImageInfo.IN_PROGRESS));
-        } else if (contentLength > 0) {
-            int progress = (int) Math.round((100.0 * bytesRead) / contentLength);
-            ImageEvents.send(new GlideImageEvent(url, progress, ImageInfo.IN_PROGRESS));
-        }
-    };
+    /**
+     * One picture's download in percent, each percent once, so a large picture read in many small parts sends about a
+     * hundred events, not one per read (TD-36). A response of unknown length, sent in chunks, reports only its end.
+     */
+    static ProgressListener progress() {
+        int[] last = {-1};
+        return (url, bytesRead, contentLength, done) -> {
+            if (done) {
+                ImageEvents.send(new GlideImageEvent(url, 100, ImageInfo.IN_PROGRESS));
+            } else if (contentLength > 0) {
+                int progress = (int) Math.round((100.0 * bytesRead) / contentLength);
+                if (progress == last[0]) return;
+                last[0] = progress;
+                ImageEvents.send(new GlideImageEvent(url, progress, ImageInfo.IN_PROGRESS));
+            }
+        };
+    }
 
     @Override
     public void registerComponents(@NonNull Context context, @NonNull Glide glide, @NonNull Registry registry) {
@@ -99,17 +109,18 @@ public class MyGlideModule extends AppGlideModule {
         }
         builder.addInterceptor(new RetryIntercepter());
 
+        HiPdaEndpoints endpoints = dependencies(context).endpoints();
         builder.addInterceptor(new Interceptor() {
             @Override
             public Response intercept(Chain chain) throws IOException {
                 Response originalResponse = chain.proceed(chain.request());
                 String url = chain.request().url().toString();
                 //avatar don't need a progress listener
-                if (url.startsWith(HiUtils.AvatarBaseUrl)) {
+                if (endpoints.isAvatar(url)) {
                     return originalResponse;
                 }
                 return originalResponse.newBuilder()
-                        .body(new ProgressResponseBody(url, originalResponse.body(), PROGRESS))
+                        .body(new ProgressResponseBody(url, originalResponse.body(), progress()))
                         .build();
             }
         });

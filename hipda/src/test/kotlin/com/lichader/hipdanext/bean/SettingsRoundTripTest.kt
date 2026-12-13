@@ -174,7 +174,7 @@ class SettingsRoundTripTest {
 
         val credentials = store.all.toMutableMap()
         val profiles = credentials.remove("PERF_PROFILES") as String
-        assertTrue(profiles, profiles.startsWith("""{"SOMEONE":{"username":"someone","uid":"100001","secQuestion":"1","lastLogin":"""))
+        assertEquals("""{"SOMEONE":{"username":"someone","uid":"100001","secQuestion":"1"}}""", profiles)
         // The password and the security answer stay in memory (#4).
         assertEquals(mapOf("PERF_USERNAME" to "someone", "PERF_UID" to "100001", "PERF_SECQUESTION" to "1"), credentials)
     }

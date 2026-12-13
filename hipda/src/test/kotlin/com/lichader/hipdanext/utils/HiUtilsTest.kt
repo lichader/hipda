@@ -1,9 +1,6 @@
 package com.lichader.hipdanext.utils
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lichader.hipdanext.R
-import com.lichader.hipdanext.cache.SmallImages
-import com.lichader.hipdanext.di.SingletonEntryPoint
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,19 +10,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The forum's constants, its forums and the addresses built from the settings. Saved settings hold forum ids, so the
- * list's ids and order must not change.
+ * The forum's constants and its forums. Saved settings hold forum ids, so the list's ids and order must not
+ * change.
  */
 @RunWith(AndroidJUnit4::class)
 class HiUtilsTest {
-
-    private val settings = SingletonEntryPoint.get().settings()
-
-    private fun useHosts(server: String, imageHost: String) {
-        settings.forumServer = server
-        settings.imageHost = imageHost
-        HiUtils.updateBaseUrls(settings)
-    }
 
     @Test
     fun theConstantsKeepTheirValues() {
@@ -35,7 +24,6 @@ class HiUtilsTest {
         assertEquals("https://img02.4d4y.com", HiUtils.ImageHost)
         assertEquals("uc_server/data/avatar/", HiUtils.AvatarPath)
         assertEquals("4d4y.com", HiUtils.CookieDomain)
-        assertEquals("_avatar_middle.jpg", HiUtils.AvatarSuffix)
         assertEquals(".4d4y.com/forum/", HiUtils.ForumUrlPattern)
         assertEquals(8 * 1024 * 1024, HiUtils.DEFAULT_MAX_UPLOAD_FILE_SIZE)
         assertEquals(6, HiUtils.FID_BS)
@@ -98,49 +86,6 @@ class HiUtilsTest {
         assertFalse(HiUtils.isValidId("abc"))
         assertFalse(HiUtils.isValidId("12a"))
         assertFalse(HiUtils.isValidId("2147483648"))
-    }
-
-    @Test
-    fun theAddressesFollowTheSettings() {
-        useHosts("https://forum.invalid", "https://img.invalid")
-
-        assertEquals("https://forum.invalid/forum/", HiUtils.BaseUrl)
-        assertEquals("https://img.invalid/forum/", HiUtils.ImageBaseUrl)
-        assertEquals("https://img.invalid/forum/uc_server/data/avatar/", HiUtils.AvatarBaseUrl)
-    }
-
-    @Test
-    fun newAddressesRebuildTheAppsOwnPictures() {
-        val path = "attachments/day_140621/1406211752793e731a4fec8f7b.png"
-        useHosts("https://forum.invalid", "https://img.invalid")
-        assertTrue(SmallImages.contains("https://img.invalid/forum/$path"))
-
-        useHosts("https://forum2.invalid", "https://img2.invalid")
-
-        assertTrue(SmallImages.contains("https://img2.invalid/forum/$path"))
-        assertTrue(SmallImages.contains("https://forum2.invalid/forum/$path"))
-        assertEquals(R.drawable.win, SmallImages.getDrawable("https://img2.invalid/forum/$path"))
-        assertFalse(SmallImages.contains("https://img.invalid/forum/$path"))
-    }
-
-    @Test
-    fun anAvatarAddressSplitsTheUidPaddedToNineDigits() {
-        useHosts("https://forum.invalid", "https://img.invalid")
-        val base = "https://img.invalid/forum/uc_server/data/avatar/"
-
-        assertEquals(base + "000/00/00/01_avatar_middle.jpg", HiUtils.getAvatarUrlByUid("1"))
-        assertEquals(base + "000/64/12/39_avatar_middle.jpg", HiUtils.getAvatarUrlByUid("641239"))
-        assertEquals(base + "123/45/67/89_avatar_middle.jpg", HiUtils.getAvatarUrlByUid("123456789"))
-        assertEquals(base + "000/00/00/00_avatar_middle.jpg", HiUtils.getAvatarUrlByUid("0"))
-    }
-
-    @Test
-    fun aUidThatIsNotUpToNineDigitsHasNoAvatar() {
-        useHosts("https://forum.invalid", "https://img.invalid")
-
-        for (uid in listOf(null, "", "1234567890", "12a", "-1", " 1")) {
-            assertEquals(uid.toString(), "", HiUtils.getAvatarUrlByUid(uid))
-        }
     }
 
     @Test

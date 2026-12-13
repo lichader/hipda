@@ -5,16 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.text.TextUtils
 import androidx.annotation.WorkerThread
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.createBitmap
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.request.target.CustomTarget
-import com.bumptech.glide.request.transition.Transition
 import com.lichader.hipdanext.R
-import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.ui.HiApplication
 import com.lichader.hipdanext.utils.HiUtils
 import com.lichader.hipdanext.utils.Logger
@@ -37,8 +32,6 @@ object GlideHelper {
         // Glide's own folder for it, which is there before Glide starts.
         get() = field ?: Glide.getPhotoCacheDir(HiApplication.getAppContext(), "avatar").also { field = it }
 
-    private var DEFAULT_USER_ICON: Drawable? = null
-    private var CURRENT_USER_ICON: Drawable? = null
     var DEFAULT_AVATAR_FILE: File? = null
 
     internal const val AVATAR_CACHE_MILLS = 3L * 24 * 60 * 60 * 1000
@@ -114,7 +107,6 @@ object GlideHelper {
         val dir = AVATAR_CACHE_DIR
         scope.launch { writeDefaultFiles(dir) }
 
-        DEFAULT_USER_ICON = defaultAvatars()["circle"]
         DEFAULT_AVATAR_FILE = File(AVATAR_CACHE_DIR, "circle.png")
     }
 
@@ -124,8 +116,7 @@ object GlideHelper {
         return avatars
     }
 
-    // Draws its own copies of the avatars: drawing changes a drawable's bounds, and the screen may be drawing
-    // DEFAULT_USER_ICON. Each file is renamed into place once whole, so a reader never gets part of one.
+    // Each file is renamed into place once whole, so a reader never gets part of one.
     @WorkerThread
     @Synchronized
     private fun writeDefaultFiles(dir: File?) {
@@ -161,32 +152,5 @@ object GlideHelper {
         drawable.draw(canvas)
 
         return bitmap
-    }
-
-    fun getCurrentUserIcon(settings: HiSettingsHelper): Drawable? {
-        if (CURRENT_USER_ICON == null)
-            refreshUserIcon(HiApplication.getAppContext(), settings)
-        return CURRENT_USER_ICON
-    }
-
-    fun refreshUserIcon(context: Context, settings: HiSettingsHelper) {
-        CURRENT_USER_ICON = null
-        val avatarUrl = HiUtils.getAvatarUrlByUid(settings.uid)
-        if (TextUtils.isEmpty(avatarUrl))
-            return
-        Glide.with(context)
-            .asDrawable()
-            .load(AvatarModel(avatarUrl))
-            .diskCacheStrategy(DiskCacheStrategy.NONE)
-            .circleCrop()
-            .error(DEFAULT_USER_ICON)
-            .into(object : CustomTarget<Drawable>() {
-                override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
-                    CURRENT_USER_ICON = resource
-                }
-
-                override fun onLoadCleared(placeholder: Drawable?) {
-                }
-            })
     }
 }

@@ -108,7 +108,8 @@ internal fun PostBody(
     foldQuote: (Part.Quote) -> String? = { null },
     onTap: (PostTap) -> Unit,
 ) {
-    val blocks = remember(parts) { blocks(parts) }
+    val smallImages = LocalSmallImages.current
+    val blocks = remember(parts, smallImages) { blocks(parts, smallImages) }
     val column = LocalPostColumn.current ?: remember { PostColumn() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (block in blocks) {
@@ -136,6 +137,9 @@ internal class PostColumn {
 /** The width the posts of a list share; null for a post on its own. */
 internal val LocalPostColumn = staticCompositionLocalOf<PostColumn?> { null }
 
+/** The forum's pictures the app has its own copy of, shown as smileys; null for none. */
+internal val LocalSmallImages = staticCompositionLocalOf<SmallImages?> { null }
+
 private sealed interface Block {
     class Paragraph(val parts: List<Part>) : Block
     class Single(val part: Part) : Block
@@ -147,7 +151,7 @@ private fun Part.isInline() = when (this) {
 }
 
 /** Groups the inline parts into paragraphs, with the other parts between them; drops empty paragraphs. */
-private fun blocks(parts: List<Part>): List<Block> {
+private fun blocks(parts: List<Part>, smallImages: SmallImages?): List<Block> {
     val blocks = mutableListOf<Block>()
     val run = mutableListOf<Part>()
     fun flush() {
@@ -158,7 +162,7 @@ private fun blocks(parts: List<Part>): List<Block> {
     }
     for (original in parts) {
         // A picture the app has its own copy of shows in the line, as a smiley does.
-        val part = if (original is Part.ExternalImage && SmallImages.contains(original.src)) Part.Smiley(original.src) else original
+        val part = if (original is Part.ExternalImage && (smallImages?.drawable(original.src) ?: 0) != 0) Part.Smiley(original.src) else original
         if (part.isInline()) run += part else {
             flush()
             if (part != Part.Empty) blocks += Block.Single(part)
@@ -176,28 +180,29 @@ private fun Paragraph(parts: List<Part>, style: TextStyle, onTap: (PostTap) -> U
     val link = MaterialTheme.colorScheme.primary
     // Built once for the parts and the colour; a link tapped goes to the latest onTap.
     val tap by rememberUpdatedState(onTap)
-    val text = remember(parts, link) { paragraph(parts, TextLinkStyles(SpanStyle(color = link))) { tap(it) } }
+    val smallImages = LocalSmallImages.current
+    val text = remember(parts, link, smallImages) { paragraph(parts, smallImages, TextLinkStyles(SpanStyle(color = link))) { tap(it) } }
     Text(
         text,
         style = style,
         color = MaterialTheme.colorScheme.onSurface,
-        inlineContent = remember(parts) { smilies(parts) },
+        inlineContent = remember(parts, smallImages) { smilies(parts, smallImages) },
     )
 }
 
 /** The paragraph's smilies, drawn from the app's own emoji, a line high; keyed by the forum's address. */
-private fun smilies(parts: List<Part>): Map<String, InlineTextContent> =
+private fun smilies(parts: List<Part>, smallImages: SmallImages?): Map<String, InlineTextContent> =
     parts.filterIsInstance<Part.Smiley>().map { it.src }.distinct()
-        .mapNotNull { src -> smileyRes(src).takeIf { it != 0 }?.let { src to it } }
+        .mapNotNull { src -> smileyRes(src, smallImages).takeIf { it != 0 }?.let { src to it } }
         .associate { (src, res) ->
             src to InlineTextContent(Placeholder(1.25.em, 1.25.em, PlaceholderVerticalAlign.TextCenter)) {
                 Image(painterResource(res), contentDescription = null, modifier = Modifier.fillMaxSize())
             }
         }
 
-/** The app's emoji for a forum smiley; 0 if it has none. */
-internal fun smileyRes(src: String): Int {
-    if (SmallImages.contains(src)) return SmallImages.getDrawable(src)
+/** The app's emoji for a forum smiley, or its copy of the forum's picture ([smallImages]); 0 if it has none. */
+internal fun smileyRes(src: String, smallImages: SmallImages?): Int {
+    smallImages?.drawable(src)?.takeIf { it != 0 }?.let { return it }
     val start = src.indexOf(SMILIES_PATH).takeIf { it >= 0 }?.plus(SMILIES_PATH.length) ?: return 0
     val end = src.lastIndexOf('.').takeIf { it > start } ?: return 0
     return Smileys.withName(src.substring(start, end).replace('/', '_'))?.picture ?: 0
@@ -206,8 +211,8 @@ internal fun smileyRes(src: String): Int {
 private const val SMILIES_PATH = "/forum/images/smilies/"
 
 /** The paragraph's text, without the spaces the forum leaves around it. */
-private fun paragraph(parts: List<Part>, linkStyle: TextLinkStyles, onTap: (PostTap) -> Unit): AnnotatedString =
-    rawParagraph(parts, linkStyle, onTap).trimmed()
+private fun paragraph(parts: List<Part>, smallImages: SmallImages?, linkStyle: TextLinkStyles, onTap: (PostTap) -> Unit): AnnotatedString =
+    rawParagraph(parts, smallImages, linkStyle, onTap).trimmed()
 
 private fun AnnotatedString.trimmed(): AnnotatedString {
     val start = text.indexOfFirst { !it.isWhitespace() }
@@ -215,7 +220,7 @@ private fun AnnotatedString.trimmed(): AnnotatedString {
     return subSequence(start, text.indexOfLast { !it.isWhitespace() } + 1)
 }
 
-private fun rawParagraph(parts: List<Part>, linkStyle: TextLinkStyles, onTap: (PostTap) -> Unit): AnnotatedString =
+private fun rawParagraph(parts: List<Part>, smallImages: SmallImages?, linkStyle: TextLinkStyles, onTap: (PostTap) -> Unit): AnnotatedString =
     buildAnnotatedString {
         // Whether the next text starts a line, where a browser would drop its leading spaces.
         var lineStart = true
@@ -235,7 +240,7 @@ private fun rawParagraph(parts: List<Part>, linkStyle: TextLinkStyles, onTap: (P
                     add(part.text)
                 }
                 // Drawn from the app's emoji where it has one; the alternate text otherwise.
-                is Part.Smiley -> if (smileyRes(part.src) != 0) appendInlineContent(part.src, "[表情]").also { lineStart = false } else add("[表情]")
+                is Part.Smiley -> if (smileyRes(part.src, smallImages) != 0) appendInlineContent(part.src, "[表情]").also { lineStart = false } else add("[表情]")
                 Part.LineBreak -> add("\n")
                 Part.Space -> if (!lineStart) add(" ")
                 else -> Unit

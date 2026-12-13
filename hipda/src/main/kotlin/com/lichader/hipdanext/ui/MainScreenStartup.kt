@@ -37,7 +37,6 @@ class MainScreenStartup @Inject constructor(
      */
     fun onCreate(activity: AppCompatActivity, firstStart: Boolean) {
         GlideHelper.initDefaultFiles()
-        GlideHelper.refreshUserIcon(activity, settings)
         notiHelper.initNotificationChannel()
         val permission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) UIUtils.toast("未授予通知权限，将无法显示新消息提醒")
