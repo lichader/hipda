@@ -60,6 +60,8 @@ data class SearchResults(
      * may be sent again, 0 once it may. Null otherwise.
      */
     val wait: Int? = null,
+    /** A link sent it, so the search opened with its results: the field doesn't bring up the keyboard. */
+    val fromLink: Boolean = false,
 )
 
 /** The user's two lists, each a page of 我的 that its row opens, with its [label] as the heading. */

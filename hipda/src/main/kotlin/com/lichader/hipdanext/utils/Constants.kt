@@ -20,6 +20,9 @@ object Constants {
     const val EXTRA_USERNAME = "username"
     const val EXTRA_UID = "uid"
 
+    /** A main screen opened over another screen by a link to one of its pages. */
+    const val EXTRA_OVER_SCREEN = "over_screen"
+
     const val MIN_CLICK_INTERVAL = 600
 
     const val FILE_SHARE_PREFIX = "Hi_Share_"

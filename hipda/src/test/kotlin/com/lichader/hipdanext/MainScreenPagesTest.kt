@@ -265,7 +265,7 @@ class MainScreenPagesTest {
         }
     }
 
-    /** No link names a list: a user's own address opens their profile, where 看他的帖子 is. */
+    /** A user's own address opens their profile, where 看他的帖子 is; LinkedPagesTest follows the links to lists. */
     @Test
     fun aUserLinkOpensTheirProfile() {
         val link = FragmentUtils.parseUrl(HiUtils.ForumServer + "/forum/space.php?uid=200001")

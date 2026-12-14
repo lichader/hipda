@@ -1,8 +1,11 @@
 package com.lichader.hipdanext.ui.thread
 
 import android.app.Application
+import android.content.Intent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -10,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -18,6 +22,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lichader.hipdanext.TestSetup
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.testing.joinBlocking
+import com.lichader.hipdanext.ui.FragmentArgs
+import com.lichader.hipdanext.ui.FragmentUtils
+import com.lichader.hipdanext.ui.main.MainScreenActivity
+import com.lichader.hipdanext.utils.Constants
 import com.lichader.hipdanext.utils.HiUtils
 import java.io.File
 import java.nio.charset.Charset
@@ -29,11 +37,13 @@ import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The thread screen against a forum that serves a real, scrubbed thread page. */
@@ -405,6 +415,43 @@ class ThreadScreenActivityTest {
             compose.onAllNodesWithText("最新").onLast().performClick()
             waitForFloor(36)
             assertEquals(listOf("3", "1", "3"), settledPages())
+        }
+    }
+
+    /**
+     * A link in a post to one of the main screen's pages opens a main screen over the thread, which Back leaves for the
+     * thread; a link to an action stays in the browser. Neither reads a page here.
+     */
+    @Test
+    fun aLinkInAPostToAListOpensItOverTheThread() {
+        val list = "https://www.4d4y.com/forum/my.php?item=threads"
+        val action = "https://www.4d4y.com/forum/pm.php?action=addblack&uid=200001"
+        pages = {
+            real.replace(">内容 1<", "><a href=\"$list\" target=\"_blank\">我的帖子链接</a><")
+                .replace(">内容 4<", "><a href=\"${action.replace("&", "&amp;")}\" target=\"_blank\">加入黑名单链接</a><")
+        }
+        openThread { scenario ->
+            val pagesAsked = asked.size
+            // The link is the post's whole text, which starts at the left.
+            compose.onNodeWithText("我的帖子链接").performTouchInput { click(centerLeft + Offset(8f, 0f)) }
+            scenario.onActivity {
+                val started = shadowOf(it).nextStartedActivity
+                assertEquals(MainScreenActivity::class.java.name, started.component?.className)
+                assertTrue("over the thread", started.getBooleanExtra(Constants.EXTRA_OVER_SCREEN, false))
+                assertEquals(0, started.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                assertEquals(FragmentArgs.MyThreads, FragmentUtils.parse(started))
+            }
+
+            // "内容 4" is floor 3's.
+            scrollToRow(3)
+            compose.onNodeWithText("加入黑名单链接").performTouchInput { click(centerLeft + Offset(8f, 0f)) }
+            scenario.onActivity {
+                val started = shadowOf(it).nextStartedActivity
+                assertEquals(Intent.ACTION_VIEW, started.action)
+                assertEquals(action, started.dataString)
+                assertNull("the browser, not a screen of the app", started.component)
+            }
+            assertEquals("no page asked for here", pagesAsked, asked.size)
         }
     }
 

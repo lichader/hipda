@@ -81,9 +81,14 @@ class ConversationScreenTest {
         settings.uid = "100001"
     }
 
+    /** Whether the conversation has no messages yet. */
+    @Volatile
+    private var empty = false
+
     /** The conversation's page. The file is UTF-8; the forum sends GBK. */
     private fun conversation(): MockResponse {
-        val page = File("../forum/src/test/resources/fixtures/messages/conversation-synthetic.html").readText()
+        var page = File("../forum/src/test/resources/fixtures/messages/conversation-synthetic.html").readText()
+        if (empty) page = page.replace(Regex("(?s)<ul class=\"pm_list\">.*</ul>"), "<ul class=\"pm_list\"></ul>")
         return MockResponse().setHeader("Content-Type", "text/html; charset=gbk").setBody(Buffer().write(page.toByteArray(Charset.forName("GBK"))))
     }
 
@@ -121,6 +126,21 @@ class ConversationScreenTest {
             assertTrue("mine end at the right", mine.right > theirs.right)
             // The message's HTML: its line break and its link.
             compose.onNodeWithText("第二行", substring = true).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun aConversationOpenedByIdOnlyIsTitledByItsFirstMessageAndUntilThenSaysWhatItIs() {
+        empty = true
+        ActivityScenario.launch<SmsActivity>(Intent(context, SmsActivity::class.java).putExtra(SmsActivity.ARG_UID, "200001")).use {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("短消息").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("短消息").assertIsDisplayed()
+        }
+        empty = false
+        ActivityScenario.launch<SmsActivity>(Intent(context, SmsActivity::class.java).putExtra(SmsActivity.ARG_UID, "200001")).use {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("消息 2").fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithText("user_1")[0].assertIsDisplayed()
+            assertTrue("the title is their name now", compose.onAllNodesWithText("短消息").fetchSemanticsNodes().isEmpty())
         }
     }
 

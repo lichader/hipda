@@ -120,10 +120,12 @@ fun UserInfoScreen(
     uid: String,
     state: UserInfoViewModel.UiState,
     threads: SimpleListViewModel.UiState,
+    /** On a phone, whether the threads show from the start, as a link to them asks. */
+    threadsFirst: Boolean = false,
     onAction: (UserInfoAction) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    var threadsShown by rememberSaveable { mutableStateOf(false) }
+    var threadsShown by rememberSaveable { mutableStateOf(threadsFirst) }
     // 加入黑名单 (true) or 移出黑名单 (false), while the user is asked to confirm it.
     var confirm by rememberSaveable { mutableStateOf<Boolean?>(null) }
     // Each list keeps its place when the window folds or unfolds.

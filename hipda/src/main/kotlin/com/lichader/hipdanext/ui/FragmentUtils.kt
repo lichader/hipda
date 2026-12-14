@@ -15,6 +15,12 @@ import com.lichader.hipdanext.ui.thread.ThreadScreenActivity
 import com.lichader.hipdanext.utils.Constants
 import com.lichader.hipdanext.utils.HiUtils
 import com.lichader.hipdanext.utils.Utils
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 
 /**
  * utils to deal with fragments
@@ -113,8 +119,111 @@ object FragmentUtils {
             if (HiUtils.isValidId(uid)) {
                 return FragmentArgs.UserInfo(uid)
             }
+        } else if (url.contains(HiUtils.ForumUrlPattern + "search.php")) {
+            return searchLink(queryOf(url))
+        } else if (url.contains(HiUtils.ForumUrlPattern + "pm.php")) {
+            // An action, such as sending or the blacklist's, stays in the browser.
+            val params = queryOf(url)
+            val uid = params["uid"]
+            return when {
+                "action" in params -> null
+                uid == null -> FragmentArgs.Sms
+                isId(uid) -> FragmentArgs.SmsDetail(uid, null)
+                else -> null
+            }
+        } else if (url.contains(HiUtils.ForumUrlPattern + "notice.php")) {
+            return if ("action" in queryOf(url)) null else FragmentArgs.ThreadNotify
+        } else if (url.contains(HiUtils.ForumUrlPattern + "my.php")) {
+            // Adding or removing a favorite stays in the browser, as do the lists the app doesn't have, such as the
+            // favorite forums.
+            val params = queryOf(url)
+            if ("action" in params) return null
+            val threads = params["type"].let { it == null || it == "thread" }
+            return when (params["item"]) {
+                "threads" -> FragmentArgs.MyThreads
+                "posts" -> FragmentArgs.MyReplies
+                "favorites" -> FragmentArgs.Favorite.takeIf { threads }
+                "attention" -> FragmentArgs.Attention.takeIf { threads }
+                else -> null
+            }
         }
         return null
+    }
+
+    /**
+     * A search link: a user's threads, or a search for words as if typed. A search's results by its `searchid` are only
+     * the searcher's, and the app doesn't search by an author's name: both stay in the browser.
+     */
+    private fun searchLink(params: Map<String, String>): FragmentArgs? {
+        if ("searchid" in params || !params["srchuname"].isNullOrEmpty()) return null
+        params["srchuid"]?.let { uid -> return if (isId(uid)) FragmentArgs.UserThreads(uid) else null }
+        val words = params["srchtxt"]?.let(::searchWords)?.trim()
+        if (words.isNullOrEmpty()) return null
+        return FragmentArgs.SearchFor(words, params["srchtype"] == "fulltext")
+    }
+
+    /**
+     * A search link's words, percent-encoded in GBK, as the forum's own links are, or in UTF-8; null if they are
+     * neither.
+     */
+    private fun searchWords(encoded: String): String? = try {
+        val latin = URLDecoder.decode(encoded, "ISO-8859-1")
+        if (latin.any { it.code > 0xFF }) {
+            // Written out rather than encoded.
+            URLDecoder.decode(encoded, "UTF-8")
+        } else {
+            val bytes = latin.toByteArray(Charsets.ISO_8859_1)
+            decodeOrNull(Charsets.UTF_8, bytes) ?: decodeOrNull(Charset.forName("GBK"), bytes)
+        }
+    } catch (e: IllegalArgumentException) {
+        // A broken escape, such as "%zz".
+        null
+    }
+
+    private fun decodeOrNull(charset: Charset, bytes: ByteArray): String? = try {
+        charset.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes))
+            .toString()
+    } catch (e: CharacterCodingException) {
+        null
+    }
+
+    /** [url]'s query: each name's first value as written, still encoded. */
+    private fun queryOf(url: String): Map<String, String> {
+        val params = LinkedHashMap<String, String>()
+        for (pair in url.substringAfter('?', "").split('&')) {
+            if (pair.isNotEmpty()) params.getOrPut(pair.substringBefore('=')) { pair.substringAfter('=', "") }
+        }
+        return params
+    }
+
+    /** A user's ID as a link writes it: digits only, and one the forum could have. */
+    private fun isId(id: String) = id.all { it in '0'..'9' } && HiUtils.isValidId(id)
+
+    /**
+     * A page of the main screen, from a link on another screen: a main screen opens over that screen on the page, and
+     * Back returns to it. The page goes as its forum address, which the main screen reads as it reads any link.
+     */
+    private fun showMainScreenPage(activity: Activity, args: FragmentArgs) {
+        val forum = HiUtils.ForumServer + "/forum/"
+        val url = when (args) {
+            FragmentArgs.Sms -> forum + "pm.php"
+            FragmentArgs.ThreadNotify -> forum + "notice.php"
+            FragmentArgs.Favorite -> forum + "my.php?item=favorites"
+            FragmentArgs.Attention -> forum + "my.php?item=attention"
+            FragmentArgs.MyThreads -> forum + "my.php?item=threads"
+            FragmentArgs.MyReplies -> forum + "my.php?item=posts"
+            is FragmentArgs.SearchFor ->
+                forum + "search.php?srchtype=" + (if (args.fullText) "fulltext" else "title") + "&srchtxt=" + URLEncoder.encode(args.query, "UTF-8")
+            // No link names the others.
+            else -> return
+        }
+        val intent = Intent(activity, MainScreenActivity::class.java)
+            .setData(url.toUri())
+            .putExtra(Constants.EXTRA_OVER_SCREEN, true)
+        ActivityCompat.startActivity(activity, intent, getAnimBundle(activity, false))
     }
 
     /** The main screen comes back to the front and shows forum `fid`, as a link to the forum does. */
@@ -141,10 +250,12 @@ object FragmentUtils {
         return options.toBundle()
     }
 
-    fun showUserInfoActivity(activity: Activity, skipEnterAnim: Boolean, uid: String?, username: String?) {
+    /** Opens user [uid]'s profile, showing their threads if [threads]. */
+    fun showUserInfoActivity(activity: Activity, skipEnterAnim: Boolean, uid: String?, username: String?, threads: Boolean = false) {
         val intent = Intent(activity, UserInfoActivity::class.java)
         intent.putExtra(UserInfoActivity.ARG_UID, uid)
         intent.putExtra(UserInfoActivity.ARG_USERNAME, username)
+        if (threads) intent.putExtra(UserInfoActivity.ARG_THREADS, true)
         ActivityCompat.startActivity(activity, intent, getAnimBundle(activity, skipEnterAnim))
     }
 
@@ -174,16 +285,20 @@ object FragmentUtils {
 
     /**
      * Opens the screen `args` names, with the opening animation if [skipEnterAnim]. A page of the main screen
-     * ([FragmentArgs.isMainScreenPage]) is not a screen of its own: the main screen opens it.
+     * ([FragmentArgs.isMainScreenPage]) is not a screen of its own: the main screen opens it, as a link from another
+     * screen names it in a main screen over that screen.
      */
     fun show(activity: FragmentActivity, args: FragmentArgs?, skipEnterAnim: Boolean = false) {
         when (args) {
             is FragmentArgs.Thread -> showThreadActivity(activity, skipEnterAnim, args.tid, "", args.page, args.floor, args.postId)
             is FragmentArgs.UserInfo -> showUserInfoActivity(activity, skipEnterAnim, args.uid, null)
+            is FragmentArgs.UserThreads -> showUserInfoActivity(activity, skipEnterAnim, args.uid, null, threads = true)
             is FragmentArgs.SmsDetail -> showSmsActivity(activity, skipEnterAnim, args.uid, args.username)
             is FragmentArgs.Forum -> showForum(activity, args.fid)
             is FragmentArgs.NewThread -> showNewPostActivity(activity, args.fid, args.parentId)
-            FragmentArgs.Sms, FragmentArgs.ThreadNotify, FragmentArgs.Search, FragmentArgs.Favorite, FragmentArgs.NewPosts, null -> {}
+            FragmentArgs.Sms, FragmentArgs.ThreadNotify, FragmentArgs.Favorite, FragmentArgs.Attention, FragmentArgs.MyThreads,
+            FragmentArgs.MyReplies, is FragmentArgs.SearchFor -> showMainScreenPage(activity, args)
+            FragmentArgs.Search, FragmentArgs.NewPosts, null -> {}
         }
     }
 

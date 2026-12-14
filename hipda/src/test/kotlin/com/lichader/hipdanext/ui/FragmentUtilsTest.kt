@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -88,6 +89,122 @@ class FragmentUtilsTest {
         assertEquals(FragmentArgs.UserInfo("200001"), link(forum + "space.php?action=viewpro&uid=200001"))
         assertNull(link(forum + "space.php?uid=x"))
         assertNull(link(forum + "space.php?username=someone"))
+    }
+
+    @Test
+    fun aSearchLinkOpensAUsersThreads() {
+        assertEquals(FragmentArgs.UserThreads("200001"), link(forum + "search.php?srchuid=200001"))
+        // The address the app itself and the forum's profile page use.
+        assertEquals(FragmentArgs.UserThreads("200001"), link(forum + "search.php?srchfid=all&srchfrom=0&searchsubmit=yes&srchuid=200001"))
+        assertNull(link(forum + "search.php?srchuid="))
+        assertNull(link(forum + "search.php?srchuid=0"))
+        assertNull(link(forum + "search.php?srchuid=x"))
+        assertNull(link(forum + "search.php?srchuid=-1"))
+        assertNull(link(forum + "search.php?srchuid=%20200001"))
+        assertNull(link(forum + "search.php?srchuid=99999999999"))
+    }
+
+    @Test
+    fun aSearchLinkSendsItsWordsAsIfTyped() {
+        // GBK, as the forum writes its links.
+        assertEquals(FragmentArgs.SearchFor("你好", false), link(forum + "search.php?srchtxt=%C4%E3%BA%C3&searchsubmit=yes"))
+        // UTF-8, as a browser may.
+        assertEquals(FragmentArgs.SearchFor("你好", false), link(forum + "search.php?srchtxt=%E4%BD%A0%E5%A5%BD"))
+        // Written out.
+        assertEquals(FragmentArgs.SearchFor("你好", false), link(forum + "search.php?srchtxt=你好"))
+        assertEquals(FragmentArgs.SearchFor("iPhone 16", true), link(forum + "search.php?srchtype=fulltext&srchtxt=iPhone+16&searchsubmit=true"))
+        assertEquals(FragmentArgs.SearchFor("a b", false), link(forum + "search.php?srchtype=title&srchtxt=+a%20b+"))
+        // The address the app's own search sends.
+        assertEquals(
+            FragmentArgs.SearchFor("手机", false),
+            link(
+                forum + "search.php?srchtype=title&srchtxt=%CA%D6%BB%FA&searchsubmit=true&st=on&srchuname=&srchfilter=all" +
+                    "&srchfrom=0&before=&orderby=lastpost&ascdesc=desc&srchfid%5B0%5D=2",
+            ),
+        )
+        assertEquals(FragmentArgs.SearchFor("x", false), link(forum + "search.php?srchtxt=x#top"))
+    }
+
+    @Test
+    fun otherSearchLinksStayInTheBrowser() {
+        // Results by their ID are only the searcher's.
+        assertNull(link(forum + "search.php?searchid=1234&orderby=lastpost&ascdesc=desc&searchsubmit=yes"))
+        assertNull(link(forum + "search.php?searchid=1234&srchuid=200001"))
+        assertNull(link(forum + "search.php?srchtxt=x&searchid=1234"))
+        // By an author's name, which the app doesn't search.
+        assertNull(link(forum + "search.php?srchtxt=x&srchuname=someone"))
+        // 今日新帖's address, and no words.
+        assertNull(link(forum + "search.php?srchfrom=86400&searchsubmit=yes"))
+        assertNull(link(forum + "search.php"))
+        assertNull(link(forum + "search.php?srchtxt="))
+        assertNull(link(forum + "search.php?srchtxt=+%20+"))
+        // Broken, or neither UTF-8 nor GBK.
+        assertNull(link(forum + "search.php?srchtxt=%zz"))
+        assertNull(link(forum + "search.php?srchtxt=%C4"))
+        assertNull(link(forum + "search.php?srchtxt=%FF%FF"))
+    }
+
+    @Test
+    fun aMessagesLinkOpensMessagesOrAConversation() {
+        assertEquals(FragmentArgs.Sms, link(forum + "pm.php"))
+        assertEquals(FragmentArgs.Sms, link(forum + "pm.php?filter=privatepm"))
+        assertEquals(FragmentArgs.SmsDetail("200001", null), link(forum + "pm.php?uid=200001"))
+        assertEquals(FragmentArgs.SmsDetail("200001", null), link(forum + "pm.php?daterange=5&uid=200001#new"))
+        assertNull(link(forum + "pm.php?uid="))
+        assertNull(link(forum + "pm.php?uid=0"))
+        assertNull(link(forum + "pm.php?uid=x"))
+        assertNull(link(forum + "pm.php?uid=99999999999"))
+    }
+
+    @Test
+    fun aMessagesActionStaysInTheBrowser() {
+        for (action in listOf("send", "new", "addblack", "delblack", "viewblack", "del")) {
+            assertNull(action, link(forum + "pm.php?action=$action"))
+            assertNull(action, link(forum + "pm.php?action=$action&uid=200001"))
+            assertNull(action, link(forum + "pm.php?uid=200001&action=$action"))
+        }
+        assertNull(link(forum + "pm.php?action="))
+    }
+
+    @Test
+    fun aNoticesLinkOpensTheNotices() {
+        assertEquals(FragmentArgs.ThreadNotify, link(forum + "notice.php"))
+        assertEquals(FragmentArgs.ThreadNotify, link(forum + "notice.php?filter=threads"))
+        assertNull(link(forum + "notice.php?action=x"))
+    }
+
+    @Test
+    fun aMyLinkOpensTheUsersListsAndSavedThreads() {
+        assertEquals(FragmentArgs.MyThreads, link(forum + "my.php?item=threads"))
+        assertEquals(FragmentArgs.MyThreads, link(forum + "my.php?item=threads&page=2"))
+        assertEquals(FragmentArgs.MyReplies, link(forum + "my.php?item=posts"))
+        assertEquals(FragmentArgs.Favorite, link(forum + "my.php?item=favorites"))
+        assertEquals(FragmentArgs.Favorite, link(forum + "my.php?item=favorites&type=thread"))
+        assertEquals(FragmentArgs.Attention, link(forum + "my.php?item=attention"))
+        assertEquals(FragmentArgs.Attention, link(forum + "my.php?item=attention&type=thread"))
+    }
+
+    @Test
+    fun otherMyLinksStayInTheBrowser() {
+        // Adding or removing a favorite.
+        assertNull(link(forum + "my.php?item=favorites&action=add&tid=3000001"))
+        assertNull(link(forum + "my.php?item=attention&action=remove&tid=3000001"))
+        assertNull(link(forum + "my.php?action=add&item=threads"))
+        // Favorite forums, and lists the app doesn't have.
+        assertNull(link(forum + "my.php?item=favorites&type=forum"))
+        assertNull(link(forum + "my.php?item=buddylist"))
+        assertNull(link(forum + "my.php?item="))
+        assertNull(link(forum + "my.php"))
+    }
+
+    @Test
+    fun theListLinksAreTheForumsOnly() {
+        for (page in listOf("search.php?srchuid=200001", "search.php?srchtxt=x", "pm.php", "pm.php?uid=200001", "notice.php", "my.php?item=threads")) {
+            assertNull(page, link("https://example.invalid/forum/$page"))
+            assertNull(page, link("https://4d4y.com/forum/$page"))
+            assertNull(page, link("https://www.4d4y.com/$page"))
+            assertNull(page, link("https://www.4d4y.com/forum/x$page"))
+        }
     }
 
     @Test
@@ -241,9 +358,53 @@ class FragmentUtilsTest {
         assertEquals(Uri.parse(HiUtils.ForumServer + "/forum/forumdisplay.php?fid=7"), main.data)
         assertEquals(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP, main.flags)
 
-        // A page of the main screen, or nothing, opens no screen here.
-        FragmentUtils.show(activity, FragmentArgs.Sms)
+        // The shortcuts' pages, or nothing, open no screen here.
+        FragmentUtils.show(activity, FragmentArgs.Search)
+        FragmentUtils.show(activity, FragmentArgs.NewPosts)
         FragmentUtils.show(activity, null)
         assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test
+    fun aUsersThreadsOpenTheirProfileShowingThem() {
+        FragmentUtils.show(activity, link(forum + "search.php?srchuid=200001"))
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertEquals(UserInfoActivity::class.java.name, started.component?.className)
+        assertEquals("200001", started.getStringExtra(UserInfoActivity.ARG_UID))
+        assertTrue(started.getBooleanExtra(UserInfoActivity.ARG_THREADS, false))
+        // A user's own address shows the profile.
+        FragmentUtils.show(activity, link(forum + "space.php?uid=200001"))
+        assertFalse(shadowOf(activity).nextStartedActivity.getBooleanExtra(UserInfoActivity.ARG_THREADS, false))
+    }
+
+    @Test
+    fun aConversationLinkOpensTheConversationByTheUsersId() {
+        FragmentUtils.show(activity, link(forum + "pm.php?uid=200001"))
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertEquals(SmsActivity::class.java.name, started.component?.className)
+        assertEquals("200001", started.getStringExtra(SmsActivity.ARG_UID))
+        assertNull(started.getStringExtra(SmsActivity.ARG_AUTHOR))
+    }
+
+    /**
+     * A page of the main screen opens in a main screen over this one, which Back leaves: not the main screen under it,
+     * which would close this one. The main screen reads the page from the address it is given.
+     */
+    @Test
+    fun aMainScreenPageOpensInAMainScreenOverThisOne() {
+        for (page in listOf(
+            FragmentArgs.Sms, FragmentArgs.ThreadNotify, FragmentArgs.Favorite, FragmentArgs.Attention, FragmentArgs.MyThreads,
+            FragmentArgs.MyReplies, FragmentArgs.SearchFor("你好 & a+b", false), FragmentArgs.SearchFor("手机", true),
+        )) {
+            FragmentUtils.show(activity, page)
+
+            val started = shadowOf(activity).nextStartedActivity
+            assertEquals("$page", MainScreenActivity::class.java.name, started.component?.className)
+            assertTrue("$page", started.getBooleanExtra(Constants.EXTRA_OVER_SCREEN, false))
+            assertEquals("$page: no screen closes", 0, started.flags and (Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
+            assertEquals(page, FragmentUtils.parse(started))
+        }
     }
 }
