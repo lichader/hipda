@@ -124,7 +124,7 @@ class DaoRoundTripTest {
             assertEquals("作者甲", draft.username)
             assertEquals("草稿 ab", draft.content)
             assertTrue(draft.time in before..System.currentTimeMillis())
-            assertTrue(draft.desc, draft.desc.startsWith("<作者甲> 输入于 "))
+            assertTrue("the list holds only this account's drafts, so it doesn't name the account: ${draft.desc}", draft.desc.startsWith("输入于 "))
             assertTrue(draft.desc, draft.desc.endsWith("，共 7 字"))
         } finally {
             settings.username = username

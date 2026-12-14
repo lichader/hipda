@@ -241,12 +241,13 @@ fun ThreadScreen(
                         PageMessage("加载失败", state.error, PageAction("重试") { onAction(ThreadAction.Retry) }, Modifier.fillMaxSize())
                     state.posts.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
                     else -> Column(Modifier.fillMaxSize()) {
-                        // Without a network, over the posts wherever the reader is in them.
+                        // Without a network, or with the forum down, over the posts wherever the reader is in them.
                         state.offline?.let { loadedAt ->
                             OfflineBanner(
                                 loadedAt,
                                 onRetry = { onAction(ThreadAction.Refresh) },
                                 Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                                title = if (state.unreachable) "论坛暂时打不开" else "没有网络",
                             )
                         }
                         Box(

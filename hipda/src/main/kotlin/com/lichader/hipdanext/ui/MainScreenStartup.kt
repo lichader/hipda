@@ -14,7 +14,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.lichader.hipdanext.async.NetworkReady
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.data.update.UpdateSettings
-import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.glide.GlideHelper
 import com.lichader.hipdanext.okhttp.CachedDns
 import com.lichader.hipdanext.service.NotiHelper
@@ -30,7 +29,6 @@ class MainScreenStartup @Inject constructor(
     private val updateSettings: UpdateSettings,
     private val cachedDns: CachedDns,
     private val networkReady: NetworkReady,
-    private val endpoints: HiPdaEndpoints,
 ) {
 
     /**
@@ -39,7 +37,6 @@ class MainScreenStartup @Inject constructor(
      */
     fun onCreate(activity: AppCompatActivity, firstStart: Boolean) {
         GlideHelper.initDefaultFiles()
-        GlideHelper.refreshUserIcon(activity, settings, endpoints)
         notiHelper.initNotificationChannel()
         val permission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) UIUtils.toast("未授予通知权限，将无法显示新消息提醒")

@@ -4,7 +4,11 @@ import android.content.Context
 import android.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.lichader.hipdanext.bean.HiSettingsHelper
+import com.lichader.hipdanext.data.update.UpdateSettings
 import com.lichader.hipdanext.di.SingletonEntryPoint
+import com.lichader.hipdanext.service.NotifyCategory
+import com.lichader.hipdanext.ui.theme.TextScale
 import com.lichader.hipdanext.utils.HiUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,6 +160,54 @@ class UpgradeMigrationTest {
         migration.migrate("3+bbbbbbb")
 
         assertFalse(prefs.contains("PERF_ENCODEUTF8"))
+    }
+
+    @Test
+    fun anUpgradeDeletesTheValuesOfRemovedSettings() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val switches = listOf(
+            "PERF_CIRCLE_AVATAR", "PERF_APP_BAR_COLLAPSIBLE", "PERF_FAB_AUTO_HIDE", "PERF_FAB_LEFT_SIDE", "PERF_CLICK_EFFECT",
+            "PERF_NAVBAR_COLORED", "PERF_GESTURE_BACK", "PERF_NEW_MAIN_SCREEN", "PERF_NEW_THREAD_SCREEN", "PERF_AUTO_UPDATE_CHECK",
+        )
+        val others = listOf("PERF_FREQ_MENUS", "PERF_DAY_THEME", "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY", "PERF_LAST_UPDATE_CHECK")
+        prefs.edit().apply {
+            switches.forEach { putBoolean(it, true) }
+            putStringSet("PERF_FREQ_MENUS", setOf("1"))
+            putString("PERF_DAY_THEME", "light")
+            putString("PERF_WIFI_IMAGE_POLICY", "full")
+            putString("PERF_MOBILE_IMAGE_POLICY", "none")
+            putString("PERF_LAST_UPDATE_CHECK", "1733400000000")
+        }.commit()
+        val smileys = context.getSharedPreferences("emoji-recent-manager", Context.MODE_PRIVATE)
+        smileys.edit().putInt("PREF_KEYBOARD_HEIGHT", 800).putString("recent-emojis", "{:1_1:};1").commit()
+        settings.installedVersion = "4+aaaaaaa"
+
+        migration.migrate("5+bbbbbbb")
+
+        assertEquals(emptySet<String>(), prefs.all.keys.intersect((switches + others).toSet()))
+        assertEquals(mapOf("recent-emojis" to "{:1_1:};1"), smileys.all)
+    }
+
+    @Test
+    fun anUpgradeKeepsEverySettingInUse() {
+        // Each key the app reads from the settings file, with a value; the credentials are moved by their own migration.
+        val inUse = HiSettingsHelper::class.java.declaredFields
+            .filter { it.name.startsWith("PERF_") && it.type == String::class.java }
+            .map { it.get(null) as String }
+            .map { if (it == HiSettingsHelper.PERF_THREAD_TYPE_ID_PREFIX) it + HiUtils.FID_BS else it } +
+            listOf(
+                UpdateSettings.KEY_CHANNEL, UpdateSettings.KEY_AUTO_CHECK, "PERF_UPDATE_NOTIFIED_VERSION_CODE",
+                "PERF_UPDATE_LAST_CHECK", "PERF_CRASH_ASKED", TextScale.KEY,
+            ) + NotifyCategory.entries.map { it.pref }
+        assertTrue(inUse.size > 40)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit().apply { inUse.forEach { putString(it, "value of $it") } }.commit()
+        settings.installedVersion = "4+aaaaaaa"
+
+        migration.migrate("5+bbbbbbb")
+
+        for (key in inUse - HiSettingsHelper.PERF_INSTALLED_VERSION) assertEquals(key, "value of $key", prefs.getString(key, null))
+        assertEquals("5+bbbbbbb", settings.installedVersion)
     }
 
     @Test

@@ -31,6 +31,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.bumptech.glide.Glide
 import com.lichader.hipdanext.R
 import com.lichader.hipdanext.async.NetworkReady
 import com.lichader.hipdanext.async.PostSender
@@ -84,7 +85,6 @@ import com.lichader.hipdanext.utils.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 import javax.inject.Inject
-import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -280,6 +280,7 @@ class MainScreenActivity : AppCompatActivity() {
                 refreshingSaved = list.refreshingSaved,
                 down = list.down,
                 offline = list.offline,
+                unreachable = list.unreachable,
                 offlineTries = offlineTries,
                 loggedOut = loggedOut,
                 account = account,
@@ -490,9 +491,11 @@ class MainScreenActivity : AppCompatActivity() {
         when (HiApplication.getSettingStatus()) {
             HiApplication.RESTART -> {
                 HiApplication.setSettingStatus(HiApplication.IDLE)
+                // After a cache clear: the pictures still held in memory go too, as they went with the process, and
+                // every screen starts afresh, without ending the process (TD-46).
+                Glide.get(this).clearMemory()
                 startActivity(Intent(this, MainScreenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 finish()
-                exitProcess(0)
             }
             HiApplication.RECREATE -> {
                 HiApplication.setSettingStatus(HiApplication.IDLE)

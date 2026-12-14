@@ -8,22 +8,25 @@ import com.google.gson.reflect.TypeToken
 import com.lichader.hipdanext.TestSetup
 import com.lichader.hipdanext.data.account.DefaultAccountRepository
 import com.lichader.hipdanext.data.blacklist.DefaultBlockedKeywords
+import com.lichader.hipdanext.data.thread.FileSavedThreadPages
 import com.lichader.hipdanext.di.SingletonEntryPoint
 import com.lichader.hipdanext.forum.ForumConfig
 import com.lichader.hipdanext.forum.auth.AuthApi
 import com.lichader.hipdanext.forum.auth.Credentials
 import com.lichader.hipdanext.forum.auth.LoginResult
 import com.lichader.hipdanext.okhttp.PersistentCookieStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
  * The saved accounts are stored with Gson in the credential store as JSON, keyed `PERF_PROFILES`. The JSON below is
- * what the Java `Profile` wrote; a user's saved accounts must read back the same and be written the same way. A plain
- * preferences file stands in for the encrypted store, which Robolectric can't open.
+ * what the Java `Profile` wrote; a user's saved accounts must read back the same and be written the same way, but for
+ * `lastLogin`, which nothing read and saving leaves out. A plain preferences file stands in for the encrypted store,
+ * which Robolectric can't open.
  */
 @RunWith(AndroidJUnit4::class)
 class ProfileStorageTest {
@@ -43,39 +46,33 @@ class ProfileStorageTest {
         assertEquals("someone", profile.username)
         assertEquals("100001", profile.uid)
         assertEquals("1", profile.secQuestion)
-        assertEquals(1733400000000L, lastLogin(profile))
     }
 
     @Test
-    fun savedAccountsAreWrittenBackUnchanged() {
+    fun savedAccountsAreWrittenBackWithoutTheLoginTime() {
         store.edit().putString("PERF_PROFILES", SAVED).commit()
 
         // Saving the accounts again writes each one that was read.
         HiSettingsHelper(context, store).removeProfile("nobody")
 
-        assertEquals(SAVED, stored)
+        assertEquals(SAVED_NOW, stored)
     }
 
     @Test
     fun aNewAccountIsWrittenInTheSameFormat() {
-        val before = System.currentTimeMillis()
         HiSettingsHelper(context, store).apply {
             username = "someone"
             uid = "100001"
             secQuestion = "1"
             saveCurrentProfile()
         }
-        val after = System.currentTimeMillis()
 
-        val match = Regex("""\{"SOMEONE":\{"username":"someone","uid":"100001","secQuestion":"1","lastLogin":(\d+)\}\}""")
-            .matchEntire(stored!!)
-        assertTrue(stored, match != null)
-        assertTrue(match!!.groupValues[1].toLong() in before..after)
+        assertEquals(SAVED_NOW, stored)
     }
 
     @Test
     fun missingFieldsReadAsNullAndStayOut() {
-        // Gson makes the account without its constructor: a field the JSON lacks is null, or 0 for the time.
+        // Gson makes the account without its constructor: a field the JSON lacks is null.
         val json = """{"SOMEONE":{"username":"someone"}}"""
 
         val profiles: Map<String, Profile> = Gson().fromJson(json, profilesType)
@@ -84,17 +81,15 @@ class ProfileStorageTest {
         assertEquals("someone", profile.username)
         assertNull(profile.uid)
         assertNull(profile.secQuestion)
-        assertEquals(0L, lastLogin(profile))
-        assertEquals("""{"SOMEONE":{"username":"someone","lastLogin":0}}""", Gson().toJson(profiles, profilesType))
+        assertEquals("""{"SOMEONE":{"username":"someone"}}""", Gson().toJson(profiles, profilesType))
     }
 
     @Test
     fun anAccountWithoutAQuestionLeavesItOut() {
         val profile = Profile("someone", "100001", null)
-        lastLoginField.setLong(profile, 1733400000000L)
 
         assertEquals(
-            """{"SOMEONE":{"username":"someone","uid":"100001","lastLogin":1733400000000}}""",
+            """{"SOMEONE":{"username":"someone","uid":"100001"}}""",
             Gson().toJson(mapOf("SOMEONE" to profile), profilesType),
         )
     }
@@ -121,20 +116,19 @@ class ProfileStorageTest {
             services.notiHelper(),
             services.favoritesCache(),
             DefaultBlockedKeywords(context, settings),
+            FileSavedThreadPages(context, settings),
+            CoroutineScope(Dispatchers.Unconfined),
         )
 
         assertEquals(setOf("someone", "other"), settings.profiles.values.map { it.username }.toSet())
         account.forget("Other")
 
-        assertEquals(SAVED, stored)
+        assertEquals(SAVED_NOW, stored)
     }
-
-    private val lastLoginField =Profile::class.java.getDeclaredField("lastLogin").apply { isAccessible = true }
-
-    private fun lastLogin(profile: Profile) = lastLoginField.getLong(profile)
 
     private companion object {
         const val SAVED = """{"SOMEONE":{"username":"someone","uid":"100001","secQuestion":"1","lastLogin":1733400000000}}"""
+        const val SAVED_NOW = """{"SOMEONE":{"username":"someone","uid":"100001","secQuestion":"1"}}"""
         const val OTHER = """{"OTHER":{"username":"other","uid":"100002","lastLogin":1733500000000}}"""
     }
 }

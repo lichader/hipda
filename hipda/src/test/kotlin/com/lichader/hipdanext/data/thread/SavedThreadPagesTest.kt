@@ -11,6 +11,7 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -76,6 +77,20 @@ class SavedThreadPagesTest {
         assertNull(saved.page("1", 1, null))
         settings.uid = "200001"
         assertEquals("<html>1 第 1 页 11</html>", saved.page("1", 1, null)?.html)
+    }
+
+    @Test
+    fun forgettingAnAccountDeletesOnlyItsPages() = runBlocking {
+        saved.save(page("1", 1, "11"), null)
+        settings.uid = "200002"
+        saved.save(page("2", 1, "21"), null)
+
+        saved.forget("200001")
+
+        assertEquals("<html>2 第 1 页 21</html>", saved.page("2", 1, null)?.html)
+        assertFalse(File(context.cacheDir, "thread-pages/200001").exists())
+        settings.uid = "200001"
+        assertNull(saved.page("1", 1, null))
     }
 
     @Test

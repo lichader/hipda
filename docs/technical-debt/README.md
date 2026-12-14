@@ -10,17 +10,21 @@ Source links use line numbers from commit `81b8010c`. After code changes, locate
 
 Updated on 2026-12-02 after the fixes in #57–#83. Each finding's file has a dated note saying what was fixed, how it is tested, and what remains. A finding counts as fixed when its code and regression tests are in; device checks still to do are noted in the file. A smoke test of the debug build on the API 37 emulator found no crashes: start-up with the saved login, thread list, thread pages and images, browsing history, saving an image, and the share sheet.
 
+Updated again on 2026-12-13, now that the Compose redesign has shipped: the ten findings deferred to v2 were checked against the code at `43d64916`. Six are closed because the code they describe is gone, TD-36 and TD-46 are fixed (#297, #294), and TD-35, TD-44 and TD-45 stay open. Each file's dated note says why. The same day TD-43 was fixed with dependency locking and verification metadata; no CVE or licence audit was run.
+
 | Status | Count | Findings |
 | --- | --- | --- |
-| Fixed or closed | 35 | TD-01, TD-02, TD-03, TD-04, TD-05, TD-06, TD-07, TD-08, TD-09, TD-10, TD-11, TD-12, TD-15, TD-16, TD-17, TD-18, TD-19, TD-20, TD-21, TD-22, TD-23, TD-24, TD-27, TD-28, TD-29, TD-30, TD-31, TD-32, TD-33, TD-37, TD-38, TD-39, TD-41, TD-42, TD-47 |
-| Partly addressed | 3 | TD-40, TD-43, TD-46 |
-| Deferred to v2 | 10 | TD-13, TD-14, TD-25 (the rest), TD-26 (the rest), TD-34, TD-35, TD-36, TD-44 (the rest), TD-45, TD-48 (the rest) |
-| Open | 0 | none |
+| Fixed or closed | 44 | TD-01, TD-02, TD-03, TD-04, TD-05, TD-06, TD-07, TD-08, TD-09, TD-10, TD-11, TD-12, TD-13, TD-14, TD-15, TD-16, TD-17, TD-18, TD-19, TD-20, TD-21, TD-22, TD-23, TD-24, TD-25, TD-26, TD-27, TD-28, TD-29, TD-30, TD-31, TD-32, TD-33, TD-34, TD-36, TD-37, TD-38, TD-39, TD-41, TD-42, TD-43, TD-46, TD-47, TD-48 |
+| Partly addressed | 2 | TD-40, TD-44 |
+| Open | 2 | TD-35, TD-45 |
 
 What the partly addressed findings still need:
-- **TD-40:** the device matrix and the release gate in the [Android 17 migration](../android-17-migration.md).
-- **TD-43:** dependency locking and verification metadata, which wait for the owner's decision.
-- **TD-46:** replacing the `System.exit(0)` restart after a font change.
+- **TD-40:** the device checks on the other API levels and real devices, and the owner's checks on the real account; the matrix and the release checklist are in the [Android 17 migration](../android-17-migration.md).
+- **TD-44:** splitting `MainScreenActivity` (1,117 lines) and `ThreadScreenViewModel` (926), one responsibility at a time.
+
+What the open findings need:
+- **TD-35:** measuring typing in a long smiley-heavy draft before changing how the editor rescans it.
+- **TD-45:** the UI text moved into resources, and a TalkBack, keyboard, large-font and contrast pass on a device.
 
 No P1 finding is open: TD-40 is partly addressed, and TD-23 was fixed on 2026-12-06 with complete drafts and the outbox.
 

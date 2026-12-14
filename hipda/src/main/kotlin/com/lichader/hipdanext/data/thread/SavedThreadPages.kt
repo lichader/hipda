@@ -37,6 +37,9 @@ interface SavedThreadPages {
 
     /** The page kept, of everyone's posts, that holds post [pid], in thread [tid] if known; null if none does. */
     suspend fun pageOfPost(pid: String, tid: String?): SavedPageHtml?
+
+    /** Deletes the pages kept for the account with [uid], as when it logs out. */
+    suspend fun forget(uid: String)
 }
 
 /**
@@ -98,6 +101,13 @@ class FileSavedThreadPages @Inject constructor(
 
     override suspend fun pageOfPost(pid: String, tid: String?) =
         find { entries -> entries.lastOrNull { it.author.isEmpty() && (tid == null || it.tid == tid) && pid in it.pids } }
+
+    override suspend fun forget(uid: String) {
+        if (uid.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            mutex.withLock { File(root, uid).deleteRecursively() }
+        }
+    }
 
     /** The page [pick] chooses from the index, which then lists it as read most recently. */
     private suspend fun find(pick: (List<Entry>) -> Entry?): SavedPageHtml? = withContext(Dispatchers.IO) {

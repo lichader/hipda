@@ -1,6 +1,6 @@
 # TD-44: UI, persistence, parsing, and account state are tightly coupled
 
-Category: Build, architecture, and product quality. Status: partly addressed; the rest deferred to v2.
+Category: Build, architecture, and product quality. Status: partly addressed; the rest open.
 
 **P3 · Maintenance.** ThreadDetailFragment has 1,601 lines, HiSettingsHelper 1,139, and MainFrameActivity 960. UI classes coordinate network jobs, static state, parsing outcomes, drafts, dialogs, and navigation. Multiple asynchronous mechanisms make result ownership difficult to track; several parsers mutate settings or launch notification work as side effects.
 
@@ -11,5 +11,7 @@ Source: [ThreadDetailFragment.java](../../hipda/src/main/java/com/lichader/hipda
 **Update 2026-12-02 (re-check against `28f2dac7`):** the v1 layering ([plan](../architecture-layering-plan.md)) moved every forum page request and parser into the `:forum` module and put repositories and ViewModels between it and the screens. The parsers there are pure, and EventBus and the job queue are gone. Still open: `ThreadDetailFragment` (1,573 lines), `HiSettingsHelper` (1,082) and `MainFrameActivity` (985) are still large.
 
 **Decision 2026-12-02:** the rest is deferred to v2. The remaining large classes are the View-based screens and the settings they read, which the Compose redesign (decision D1) replaces one screen at a time on the layers v1 built.
+
+**Update 2026-12-13 (re-check against `43d64916`):** `ThreadDetailFragment` and `MainFrameActivity` are gone, and `HiSettingsHelper` is down to 602 lines. Still open: `MainScreenActivity` has 1,117 lines and still coordinates navigation, account, notifications, outbox and history reads itself (it reads `seenReplies` from the history database in `onResume()`), and `ThreadScreenViewModel` has 926. Splitting them is a large refactor, one responsibility at a time, as the layering plan does.
 
 [Review context, evidence definitions, and priorities](README.md).

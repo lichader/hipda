@@ -37,7 +37,8 @@ import javax.inject.Inject
  * after another. The page after them loads when the reader comes near their end, and the page before them when the
  * reader scrolls up to their start. Each page loads once, one at a time on each side and only while the screen
  * shows; a page that failed loads again only when the reader asks. Without a network it asks nothing: the pages loaded
- * before come from the device, and the screen says so.
+ * before come from the device, and the screen says so. When the forum can't be opened, they come from the device too,
+ * once the request failed.
  */
 @HiltViewModel
 class ThreadScreenViewModel @Inject constructor(
@@ -102,6 +103,11 @@ class ThreadScreenViewModel @Inject constructor(
          * milliseconds since the epoch, from the device or from the forum before the network went; null otherwise.
          */
         val offline: Long? = null,
+        /**
+         * [offline] is because the forum can't be opened, though the phone has a network: the pages shown are the ones
+         * loaded before, from the device or from the forum, and the banner says so.
+         */
+        val unreachable: Boolean = false,
         /** The places, from 0, of the poll's options the account voted for in this app; empty if it didn't, or not here. */
         val pollVote: List<Int> = emptyList(),
     ) {
@@ -236,8 +242,11 @@ class ThreadScreenViewModel @Inject constructor(
     /** When the pages shown were loaded, from the forum or, as it was saved, from the device; for [UiState.offline]. */
     private var loadedAt = 0L
 
-    /** A thread page, and when it was saved if it came from the device for want of a network; null if from the forum. */
-    private class Got(val page: ThreadPage, val savedAt: Long? = null)
+    /**
+     * A thread page, and when it was saved if it came from the device for want of a network, or because the forum
+     * can't be opened ([down]); null if from the forum.
+     */
+    private class Got(val page: ThreadPage, val savedAt: Long? = null, val down: Boolean = false)
 
     /** Loads the page of the quoted floor shown. */
     private var peekJob: Job? = null
@@ -603,7 +612,7 @@ class ThreadScreenViewModel @Inject constructor(
         val last = state.pages.lastOrNull() ?: return
         if (!state.atEnd || state.checking || state.loading || loadJob?.isActive == true || reloadJob?.isActive == true) return
         if (errors.offline) {
-            _state.update { it.copy(checked = Check(clock(), 0, failed = true, offline = true), offline = loadedAt) }
+            _state.update { it.copy(checked = Check(clock(), 0, failed = true, offline = true), offline = loadedAt, unreachable = false) }
             return
         }
         val lastFloor = last.posts.lastOrNull()?.floor
@@ -627,7 +636,7 @@ class ThreadScreenViewModel @Inject constructor(
         if (reloadJob?.isActive == true || loadJob?.isActive == true) return
         // Without a network the pages stay as they are, and say when they were loaded.
         if (errors.offline) {
-            _state.update { it.copy(offline = loadedAt) }
+            _state.update { it.copy(offline = loadedAt, unreachable = false) }
             return
         }
         _state.update { if (check) it.copy(checking = true, error = null, down = null) else it.copy(loading = true, error = null, down = null) }
@@ -637,7 +646,10 @@ class ThreadScreenViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (check && e !is ForumException.NotLoggedIn) checkFailed() else {
+                if (check && e !is ForumException.NotLoggedIn) {
+                    checkFailed()
+                    _state.update { banner(it, e) }
+                } else {
                     _state.update { it.copy(checking = false) }
                     failed(e)
                 }
@@ -673,7 +685,10 @@ class ThreadScreenViewModel @Inject constructor(
     private fun checked(page: ThreadPage, added: Int, savedAt: Long? = null): Check? =
         if (page.page >= page.lastPage) Check(savedAt ?: clock(), added) else null
 
-    /** Shows only the thread author's posts, from their first page, or everyone's again while one author's show. */
+    /**
+     * Shows only the thread author's posts, from their first page, or everyone's again while one author's show.
+     * Without a network, the author's uid comes from the device, from the thread's first post loaded or kept there.
+     */
     fun toggleAuthorOnly() {
         val state = _state.value
         if (state.tid.isEmpty()) return
@@ -682,8 +697,7 @@ class ThreadScreenViewModel @Inject constructor(
         } else {
             var author: String? = null
             load(ScrollTarget.Top, { Author(author) }) {
-                if (errors.offline) throw noNetwork()
-                author = repository.authorId(state.tid)
+                author = if (errors.offline) starterUid(state) ?: throw noNetwork() else repository.authorId(state.tid)
                 page(state.tid, 1, author)
             }
         }
@@ -697,6 +711,12 @@ class ThreadScreenViewModel @Inject constructor(
         val state = _state.value
         if (state.tid.isEmpty() || uid.isEmpty() || state.authorOnly == uid) return
         load(ScrollTarget.Top, { Author(uid, name) }) { page(state.tid, 1, uid) }
+    }
+
+    /** The uid of the author of the thread's first post, loaded or kept on the device; null if neither is. Asks nothing. */
+    private suspend fun starterUid(state: UiState): String? {
+        fun first(posts: List<Post>) = posts.firstOrNull { it.floor == 1 }?.uid?.takeIf { it.isNotEmpty() }
+        return first(state.posts) ?: repository.savedPage(state.tid, 1, null)?.page?.posts?.let(::first)
     }
 
     /** Puts [username] on the blacklist, one request, and tells the reader, who can take it back with [unblock]. */
@@ -783,7 +803,7 @@ class ThreadScreenViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (jumpTo?.first == number) jumpTo = null
                 if (check) checkFailed() else setLoad(before, PageLoad.Failed(message(e)))
-                if (errors.offline) _state.update { it.copy(offline = loadedAt) }
+                _state.update { banner(it, e) }
                 return@launch
             }
             val loaded = got.page
@@ -813,6 +833,7 @@ class ThreadScreenViewModel @Inject constructor(
                     checked = if (before) it.checked else checked(loaded, if (check) new else 0, got.savedAt) ?: it.checked,
                     checking = if (check) false else it.checking,
                     offline = if (got.savedAt != null) loadedAt else it.offline,
+                    unreachable = if (got.savedAt != null) got.down else it.unreachable,
                 )
             }
             if (state.authorOnly == null && got.savedAt == null) announceUpdate(loaded)
@@ -861,6 +882,7 @@ class ThreadScreenViewModel @Inject constructor(
                         scrollTo = target,
                         checked = checked(page, 0, got.savedAt),
                         offline = got.savedAt,
+                        unreachable = got.down,
                         authorOnly = if (whose != null) whose.uid else it.authorOnly,
                         authorOnlyName = if (whose != null) whose.name else it.authorOnlyName,
                     )
@@ -876,11 +898,18 @@ class ThreadScreenViewModel @Inject constructor(
 
     private fun failed(e: Exception) {
         if (e is ForumException.NotLoggedIn) _state.update { it.copy(loading = false, loggedOut = true) }
-        else _state.update {
-            // Without a network, the pages shown stay, and say when they were loaded.
-            val offline = if (errors.offline && it.posts.isNotEmpty()) loadedAt else it.offline
-            it.copy(loading = false, error = message(e), down = errors.forumDown(e), offline = offline)
-        }
+        else _state.update { banner(it, e).copy(loading = false, error = message(e), down = errors.forumDown(e)) }
+    }
+
+    /**
+     * Without a network, or when the forum can't be opened, for [e], the pages shown stay, and the banner says when
+     * they were loaded; [state] as it is otherwise.
+     */
+    private fun banner(state: UiState, e: Exception): UiState = when {
+        state.posts.isEmpty() -> state
+        errors.offline -> state.copy(offline = loadedAt, unreachable = false)
+        errors.forumDown(e) != null -> state.copy(offline = loadedAt, unreachable = true)
+        else -> state
     }
 
     private fun message(e: Exception) = when {
@@ -889,17 +918,35 @@ class ThreadScreenViewModel @Inject constructor(
         else -> errors.format(e)
     }
 
-    /** Page [page] of thread [tid] from the forum or, without a network, as kept on the device; see [saved]. */
+    /**
+     * Page [page] of thread [tid] from the forum or, without a network, as kept on the device; see [saved]. When the
+     * forum can't be opened, the page kept on the device; see [orSaved].
+     */
     private suspend fun page(tid: String, page: Int, authorId: String?): Got =
-        if (errors.offline) saved(repository.savedPage(tid, page, authorId)) else Got(repository.page(tid, page, authorId))
+        if (errors.offline) saved(repository.savedPage(tid, page, authorId))
+        else orSaved({ repository.savedPage(tid, page, authorId) }) { repository.page(tid, page, authorId) }
 
     /** The thread's last page, as [page] gives a page. */
     private suspend fun lastPage(tid: String): Got =
-        if (errors.offline) saved(repository.savedLastPage(tid)) else Got(repository.lastPage(tid))
+        if (errors.offline) saved(repository.savedLastPage(tid)) else orSaved({ repository.savedLastPage(tid) }) { repository.lastPage(tid) }
 
     /** The page holding post [pid], as [page] gives a page. */
     private suspend fun pageOfPost(pid: String, tid: String?): Got =
-        if (errors.offline) saved(repository.savedPageOfPost(pid, tid)) else Got(repository.pageOfPost(pid, tid))
+        if (errors.offline) saved(repository.savedPageOfPost(pid, tid))
+        else orSaved({ repository.savedPageOfPost(pid, tid) }) { repository.pageOfPost(pid, tid) }
+
+    /**
+     * The page [request] asks the forum for; when the forum can't be opened, the same page as kept on the device,
+     * which [saved] reads without asking, or the failure if none is.
+     */
+    private suspend fun orSaved(saved: suspend () -> SavedThreadPage?, request: suspend () -> ThreadPage): Got = try {
+        Got(request())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (errors.forumDown(e) == null) throw e
+        saved()?.let { Got(it.page, it.savedAt, down = !errors.offline) } ?: throw e
+    }
 
     /** A page kept on the device; when none is, the failure that no network is, without asking. */
     private fun saved(page: SavedThreadPage?): Got = page?.let { Got(it.page, it.savedAt) } ?: throw noNetwork()

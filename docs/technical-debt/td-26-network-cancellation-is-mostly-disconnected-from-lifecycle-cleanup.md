@@ -1,6 +1,6 @@
 # TD-26: Network cancellation is mostly disconnected from lifecycle cleanup
 
-Category: Lifecycle and background work. Status: partly addressed; the rest deferred to v2.
+Category: Lifecycle and background work. Status: closed.
 
 **P2 · Confirmed.** `ImageStreamFetcher.cancel()` and `AvatarStreamFetcher.cancel()` are empty and do not retain their OkHttp Call for cancellation. `BaseImageLayout` detachment clears its visible Glide target, but its separate job-queue download is not canceled. The OkHttp tag-cancellation helper has no source call sites.
 
@@ -13,5 +13,7 @@ Source: [ImageStreamFetcher.java](../../hipda/src/main/java/com/lichader/hipdane
 **Update 2026-12-02 (fix):** `ImageStreamFetcher` and `AvatarStreamFetcher` keep the OkHttp call they start, and `cancel()` cancels it, so when Glide gives up a load, for example because its view went away, the download stops. `FetcherCancelTest` cancels a download the server holds back for 4 seconds and gets the failure at once; on the old fetcher it waits for the server.
 
 **Decision 2026-12-02:** the rest is deferred to v2. `BaseImageLayout` still can't stop the download it starts through `ImageLoader` when it is detached. That widget belongs to the View-based thread screen the Compose redesign (decision D1) replaces; Compose images load through Glide, which cancels through the fetchers fixed here.
+
+**Update 2026-12-13 (re-check against `43d64916`):** closed. `BaseImageLayout` went with the old thread screen (#170). The thread screen's pictures load through Glide, which cancels through the fetchers fixed above. `ImageLoader` is now used only by the picture viewer, whose downloads, at most five at a time, finish into Glide's cache when the viewer closes, so the picture is there next time.
 
 [Review context, evidence definitions, and priorities](README.md).

@@ -83,7 +83,12 @@ private fun Threads(state: MainScreenState, bar: Dp, onAction: (MainAction) -> U
         }
         state.offline?.let { loadedAt ->
             item(key = "offline") {
-                OfflineBanner(loadedAt, onRetry = { onAction(MainAction.Refresh) }, Modifier.padding(top = 4.dp))
+                OfflineBanner(
+                    loadedAt,
+                    onRetry = { onAction(MainAction.Refresh) },
+                    Modifier.padding(top = 4.dp),
+                    title = if (state.unreachable) "论坛暂时打不开" else "没有网络",
+                )
             }
         }
         if (state.reloading || (state.threads.isEmpty() && state.loading)) {
