@@ -6,9 +6,11 @@ import com.lichader.hipdanext.data.ForumErrorFormatter
 import com.lichader.hipdanext.data.site.NetworkCache
 import com.lichader.hipdanext.data.threads.ThreadListCache
 import com.lichader.hipdanext.data.threads.ThreadListRepository
+import com.lichader.hipdanext.data.threads.ThreadListSettings
 import com.lichader.hipdanext.forum.ForumException
 import com.lichader.hipdanext.forum.threads.ThreadSummary
 import com.lichader.hipdanext.forum.threads.ThreadType
+import com.lichader.hipdanext.utils.HiUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -22,14 +24,26 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** A forum's thread list: its pages, paging and loading state. */
+/**
+ * A forum's thread list: which forum and thread type it shows and how, which the app remembers through
+ * [ThreadListSettings], and its pages, paging and loading state.
+ */
 @HiltViewModel
 class ThreadListViewModel @Inject constructor(
     private val repository: ThreadListRepository,
     private val errors: ForumErrorFormatter,
     private val saved: ThreadListCache,
     private val networkCache: NetworkCache,
+    private val settings: ThreadListSettings,
 ) : ViewModel() {
+
+    /** The forum shown, its thread type, "" for all types, and the forum's order and whether sticky threads show. */
+    data class Choice(
+        val forumId: Int = 0,
+        val typeId: String = "",
+        val sortByPostTime: Boolean = false,
+        val showSticky: Boolean = true,
+    )
 
     data class UiState(
         val threads: List<ThreadSummary> = emptyList(),
@@ -67,9 +81,6 @@ class ThreadListViewModel @Inject constructor(
         /** The account's uid became known; the account header can show it. */
         object UidLearned : Event
 
-        /** The forum no longer offers the type that was asked for; the list loads all types, and the type is forgotten. */
-        object StaleType : Event
-
         /** The first page showed no threads; following pages load automatically. */
         object FirstPageEmpty : Event
 
@@ -86,8 +97,11 @@ class ThreadListViewModel @Inject constructor(
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events: Flow<Event> = _events.receiveAsFlow()
 
-    private var forumId = 0
-    private var typeId: String? = null
+    private val _choice = MutableStateFlow(Choice())
+    val choice: StateFlow<Choice> = _choice.asStateFlow()
+
+    private val forumId get() = _choice.value.forumId
+    private val typeId get() = _choice.value.typeId
     private var page = 1
     private var loadJob: Job? = null
 
@@ -103,13 +117,52 @@ class ThreadListViewModel @Inject constructor(
 
     val isLoading: Boolean get() = _state.value.loading
 
-    fun setForum(forumId: Int) {
-        this.forumId = forumId
+    /**
+     * Shows forum [wanted], or else the forum shown last, with thread type [typeId], or else the forum's remembered
+     * one; nothing loads yet. A forum the app doesn't list, such as one the forum closed, gives way to the user's first
+     * forum. The forum shown is the one the app opens next time.
+     */
+    fun open(wanted: Int?, typeId: String?) {
+        val fid = (wanted ?: settings.lastForumId).takeIf { HiUtils.isForumValid(it) } ?: settings.forums.first()
+        settings.lastForumId = fid
+        _choice.update { it.copy(forumId = fid, typeId = typeId ?: settings.threadType(fid)) }
     }
 
-    /** Shows threads of type [typeId] only, or of all types if it is empty; see [ThreadListRepository.page]. */
-    fun setType(typeId: String?) {
-        this.typeId = typeId
+    /** Reads the order and whether sticky threads show again, as another screen may have changed them. */
+    fun readSettings() {
+        _choice.update { it.copy(sortByPostTime = settings.sortByPostTime(it.forumId), showSticky = settings.showSticky) }
+    }
+
+    /**
+     * Shows forum [fid]'s threads, of the type and in the order last chosen in it, from the first page; the forum shown
+     * is the one the app opens next time.
+     */
+    fun selectForum(fid: Int) {
+        settings.lastForumId = fid
+        _choice.update { it.copy(forumId = fid, typeId = settings.threadType(fid), sortByPostTime = settings.sortByPostTime(fid)) }
+        clear()
+        refresh()
+    }
+
+    /**
+     * Shows threads of type [id] only, or of all types if it is empty, from the next load on; the forum remembers it.
+     * See [ThreadListRepository.page].
+     */
+    fun selectType(id: String) {
+        settings.setThreadType(forumId, id)
+        _choice.update { it.copy(typeId = id) }
+    }
+
+    /** Orders the forum's threads by when they were posted, from the next load on; the forum remembers it. */
+    fun sortByPostTime(byPostTime: Boolean) {
+        settings.setSortByPostTime(forumId, byPostTime)
+        _choice.update { it.copy(sortByPostTime = byPostTime) }
+    }
+
+    /** Shows sticky threads, in every forum, from the next load on. */
+    fun showSticky(show: Boolean) {
+        settings.showSticky = show
+        _choice.update { it.copy(showSticky = show) }
     }
 
     /** Loads the first page unless the list has threads, is loading, or says why the forum can't be opened. */
@@ -212,9 +265,10 @@ class ThreadListViewModel @Inject constructor(
     private suspend fun fetch(page: Int) {
         try {
             val result = repository.page(forumId, page, typeId)
-            if (page == 1 && !typeId.isNullOrEmpty() && result.types.none { it.id == typeId }) {
-                typeId = ""
-                _events.send(Event.StaleType)
+            // The forum no longer offers the type: the list loads all types, and the type is forgotten.
+            if (page == 1 && typeId.isNotEmpty() && result.types.none { it.id == typeId }) {
+                settings.setThreadType(forumId, "")
+                _choice.update { it.copy(typeId = "") }
                 return fetch(1)
             }
             this.page = page
