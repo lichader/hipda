@@ -46,6 +46,9 @@ data class LoginForm(
     }
 }
 
+/** The current account, null while logged out, and the saved ones to switch between, by username. */
+data class Accounts(val current: AccountEntry? = null, val saved: List<AccountEntry> = emptyList())
+
 /**
  * The main screen's account: the login sheet, which keeps what is typed through a configuration change and sends the
  * login through [AccountRepository], and the account's logins and logout. A login's result comes back as the
@@ -58,6 +61,11 @@ class LoginViewModel @Inject constructor(
     private val account: AccountRepository,
     private val errors: ForumErrorFormatter,
 ) : ViewModel() {
+
+    private val _accounts = MutableStateFlow(Accounts())
+
+    /** The accounts, as last read with [refreshAccounts]. */
+    val accounts: StateFlow<Accounts> = _accounts.asStateFlow()
 
     private val _form = MutableStateFlow<LoginForm?>(null)
 
@@ -100,7 +108,31 @@ class LoginViewModel @Inject constructor(
 
     fun isLoggedIn(): Boolean = account.isLoggedIn()
 
-    fun logout() = account.logout()
+    /** Reads [accounts] again, as a login, a logout, a switch or a removal changes them. */
+    fun refreshAccounts() {
+        _accounts.value = Accounts(
+            if (isLoggedIn()) AccountEntry(settings.username, settings.uid) else null,
+            savedAccounts(),
+        )
+    }
+
+    /** Logs out, and with [forget] takes the account off the saved ones too. */
+    fun logout(forget: Boolean) {
+        val username = settings.username
+        account.logout()
+        if (forget) account.forget(username)
+    }
+
+    /**
+     * The forum refused the login details kept: they go. The saved account stays, as no password is kept with it
+     * (#4): a mistyped password doesn't take it off the accounts to switch between.
+     */
+    fun dropRefusedLogin() {
+        settings.username = ""
+        settings.password = ""
+        settings.secQuestion = ""
+        settings.secAnswer = ""
+    }
 
     /** The saved accounts, by username. */
     fun savedAccounts(): List<AccountEntry> = settings.profiles.values
@@ -135,6 +167,9 @@ class LoginViewModel @Inject constructor(
         }
         is LoginOutcome.SubmitFailed -> "登录失败 : " + errors.format(outcome.error)
     }
+
+    /** Opens the sheet with the account last used filled in. */
+    fun openLastAccount() = open(settings.username, settings.secQuestion)
 
     /** Opens the sheet for an account, with its username and security question filled in; nothing if it is open. */
     fun open(username: String?, question: String?) {
