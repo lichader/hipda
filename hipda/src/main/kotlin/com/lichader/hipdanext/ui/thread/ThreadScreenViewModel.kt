@@ -16,7 +16,6 @@ import com.lichader.hipdanext.data.thread.ThreadUpdates
 import com.lichader.hipdanext.db.Draft
 import com.lichader.hipdanext.forum.ForumException
 import com.lichader.hipdanext.forum.thread.Post
-import com.lichader.hipdanext.forum.thread.ThreadPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -244,7 +243,7 @@ class ThreadScreenViewModel @Inject constructor(
     private var seenFloorJob: Job? = null
 
     /** Whose posts pages loaded in place of the loaded ones show: [uid]'s, or everyone's for null. */
-    private data class Author(val uid: String?, val name: String? = null)
+    internal data class Author(val uid: String?, val name: String? = null)
 
     /** Pages of everyone's posts, for [load]. */
     private val everyone = { Author(null) }
@@ -579,23 +578,7 @@ class ThreadScreenViewModel @Inject constructor(
                 }
                 return@launch
             }
-            _state.update {
-                // Its posts in its place, less any another loaded page shows.
-                val others = it.pages.filter { p -> p.page != page }.flatMapTo(HashSet()) { p -> p.posts.map(Post::pid) }
-                val shown = it.posts.mapTo(HashSet(), Post::pid)
-                it.copy(
-                    title = loaded.title ?: it.title,
-                    fid = if (loaded.fid > 0) loaded.fid else it.fid,
-                    lastPage = loaded.lastPage,
-                    pages = if (loaded.page != page) it.pages else it.pages.map { p ->
-                        if (p.page == page) LoadedPage(page, loaded.posts.filter { post -> post.pid !in others }) else p
-                    },
-                    loading = false,
-                    loggedOut = false,
-                    checking = false,
-                    checked = checked(loaded, loaded.posts.count { post -> post.pid !in shown }) ?: it.checked,
-                )
-            }
+            _state.update { it.withPageReloaded(page, loaded, clock()) }
             if (state.authorOnly == null) threadUpdates.lastPageRead(loaded)
         }
     }
@@ -604,10 +587,6 @@ class ThreadScreenViewModel @Inject constructor(
     private fun checkFailed() {
         _state.update { it.copy(checking = false, checked = Check(clock(), 0, failed = true)) }
     }
-
-    /** A [Check] now, or when [page] was saved if it came from the device, if it is the thread's last page. */
-    private fun checked(page: ThreadPage, added: Int, savedAt: Long? = null): Check? =
-        if (page.page >= page.lastPage) Check(savedAt ?: clock(), added) else null
 
     /**
      * Shows only the thread author's posts, from their first page, or everyone's again while one author's show.
@@ -684,37 +663,11 @@ class ThreadScreenViewModel @Inject constructor(
                 _state.update { banner(it, e) }
                 return@launch
             }
-            val loaded = got.page
             got.savedAt?.let { loadedAt = minOf(loadedAt, it) }
             val jump = jumpTo?.takeIf { it.first == number }?.second
             if (jump != null) jumpTo = null
-            _state.update {
-                // For a page past its last, as when posts were deleted meanwhile, the forum gives its last page.
-                val added = loaded.page == number
-                val pages = if (!added) it.pages else {
-                    // Deleted posts move the others to an earlier page, so the loaded pages can show some already.
-                    val shown = it.posts.mapTo(HashSet(), Post::pid)
-                    val page = LoadedPage(number, loaded.posts.filter { post -> post.pid !in shown })
-                    if (before) listOf(page) + it.pages else it.pages + page
-                }
-                // A page after them that isn't there is the end; a page before them always is there, so it failed.
-                val done = if (added || (!before && pages.last().page >= loaded.lastPage)) PageLoad.Idle else PageLoad.Failed("页面加载失败")
-                val new = if (added) pages.first { p -> p.page == number }.posts.size else 0
-                it.copy(
-                    title = loaded.title ?: it.title,
-                    fid = if (loaded.fid > 0) loaded.fid else it.fid,
-                    lastPage = loaded.lastPage,
-                    pages = pages,
-                    previous = if (before) done else it.previous,
-                    next = if (before) it.next else done,
-                    scrollTo = if (jump != null && added) jump else it.scrollTo,
-                    checked = if (before) it.checked else checked(loaded, if (check) new else 0, got.savedAt) ?: it.checked,
-                    checking = if (check) false else it.checking,
-                    offline = if (got.savedAt != null) loadedAt else it.offline,
-                    unreachable = if (got.savedAt != null) got.down else it.unreachable,
-                )
-            }
-            if (state.authorOnly == null && got.savedAt == null) threadUpdates.lastPageRead(loaded)
+            _state.update { it.withPageBeside(number, before, got, check, jump, loadedAt, clock()) }
+            if (state.authorOnly == null && got.savedAt == null) threadUpdates.lastPageRead(got.page)
         }
         if (before) previousJob = job else nextJob = job
     }
@@ -747,24 +700,7 @@ class ThreadScreenViewModel @Inject constructor(
                 loadedAt = got.savedAt ?: clock()
                 lastInView = 0
                 page.tid?.let { loadSeenFloor(it) } // A link to a post comes without its thread.
-                _state.update {
-                    it.copy(
-                        tid = page.tid ?: it.tid,
-                        title = page.title ?: it.title,
-                        fid = if (page.fid > 0) page.fid else it.fid,
-                        page = page.page,
-                        lastPage = page.lastPage,
-                        pages = listOf(LoadedPage(page.page, page.posts)),
-                        loading = false,
-                        loggedOut = false,
-                        scrollTo = target,
-                        checked = checked(page, 0, got.savedAt),
-                        offline = got.savedAt,
-                        unreachable = got.down,
-                        authorOnly = if (whose != null) whose.uid else it.authorOnly,
-                        authorOnlyName = if (whose != null) whose.name else it.authorOnlyName,
-                    )
-                }
+                _state.update { it.withPageAlone(got, target, whose, clock()) }
                 if (_state.value.authorOnly == null && got.savedAt == null) threadUpdates.lastPageRead(page)
             } catch (e: CancellationException) {
                 throw e
