@@ -131,8 +131,8 @@ class MainScreenActivity : AppCompatActivity() {
     private val transfer: SettingsTransferViewModel by viewModels()
     private val settingsFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { transfer.read(it) }
 
-    private var forumId by mutableIntStateOf(0)
-    private var typeId by mutableStateOf("")
+    /** The forum shown. */
+    private val forumId get() = threadList.choice.value.forumId
     private var reloading by mutableStateOf(false)
 
     /** How many times the thread list found no network and asked nothing; see [MainScreenState.offlineTries]. */
@@ -142,8 +142,6 @@ class MainScreenActivity : AppCompatActivity() {
     private var newNotices by mutableIntStateOf(0)
     private var avatars by mutableStateOf<AvatarSource?>(null)
     private var appearance by mutableStateOf(Appearance())
-    private var sortByPostTime by mutableStateOf(false)
-    private var showSticky by mutableStateOf(true)
     private var urlDialog by mutableStateOf<UrlDialog?>(null)
     /** The thread open beside the list, on a wide window. */
     private var openThread by mutableStateOf<ThreadRequest?>(null)
@@ -191,15 +189,7 @@ class MainScreenActivity : AppCompatActivity() {
         val saved = savedInstanceState?.let(MainScreenSaved::from)
         sessionId = saved?.sessionId ?: UUID.randomUUID().toString()
         val link = if (savedInstanceState == null) FragmentUtils.parse(intent) else null
-        // A forum the app doesn't list, such as one the forum closed, opens the user's first forum instead.
-        forumId = (
-            saved?.forumId
-                ?: (link as? FragmentArgs.Forum)?.fid
-                ?: settings.lastForumId
-            ).takeIf { HiUtils.isForumValid(it) } ?: settings.forums.first()
-        // The forum shown is the one the app opens next time.
-        settings.lastForumId = forumId
-        typeId = saved?.typeId ?: settings.getThreadTypeId(forumId)
+        threadList.open(saved?.forumId ?: (link as? FragmentArgs.Forum)?.fid, saved?.typeId)
         page = saved?.page ?: Destination.Forums
         savedList = saved?.savedList ?: SavedThreads.FAVORITES
         // Logged out, the screen made again, as after a rotation, asks the forum nothing: the user logs in first.
@@ -220,8 +210,6 @@ class MainScreenActivity : AppCompatActivity() {
         searchQuery = saved?.searchQuery ?: SearchResults()
         if (page == Destination.NewPosts) showNewPosts(load)
         openThread = saved?.openThread
-        threadList.setForum(forumId)
-        threadList.setType(typeId)
         overScreen = saved?.overScreen
             ?: (intent.getBooleanExtra(Constants.EXTRA_OVER_SCREEN, false) && link?.isMainScreenPage == true)
         // Over another screen the forum's threads load only once they show; see setContent.
@@ -235,6 +223,7 @@ class MainScreenActivity : AppCompatActivity() {
 
         setContent {
             val list by threadList.state.collectAsStateWithLifecycle()
+            val choice by threadList.choice.collectAsStateWithLifecycle()
             val loginForm by login.form.collectAsStateWithLifecycle()
             val history by historyPage.entries.collectAsStateWithLifecycle()
             val saved by savedThreads.state.collectAsStateWithLifecycle()
@@ -251,11 +240,11 @@ class MainScreenActivity : AppCompatActivity() {
             val forums = forums()
             val state = MainScreenState(
                 forums = forums,
-                forum = forums.firstOrNull { it.fid == forumId } ?: ForumEntry(forumId, forumName(forumId)),
+                forum = forums.firstOrNull { it.fid == choice.forumId } ?: ForumEntry(choice.forumId, forumName(choice.forumId)),
                 threads = list.threads,
                 loading = list.loading,
                 types = list.types,
-                typeId = typeId,
+                typeId = choice.typeId,
                 reloading = reloading,
                 refreshingSaved = list.refreshingSaved,
                 down = list.down,
@@ -268,8 +257,8 @@ class MainScreenActivity : AppCompatActivity() {
                 unreadMessages = unreadMessages,
                 avatars = avatars,
                 appearance = appearance,
-                sortByPostTime = sortByPostTime,
-                showSticky = showSticky,
+                sortByPostTime = choice.sortByPostTime,
+                showSticky = choice.showSticky,
                 visited = marks.visited,
                 seenReplies = marks.seenReplies,
                 readProgress = marks.progress,
@@ -490,8 +479,7 @@ class MainScreenActivity : AppCompatActivity() {
         login.refreshAccounts()
         updateUnread()
         appearance = readAppearance(settings)
-        sortByPostTime = settings.isSortByPostTime(forumId)
-        showSticky = settings.isShowStickThreads
+        threadList.readSettings()
         // Threads opened anywhere, such as from search or a notification, count too.
         readMarks.load()
         avatars = AvatarSource(endpoints::avatar)
@@ -503,7 +491,7 @@ class MainScreenActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         MainScreenSaved(
-            sessionId, loggedOut, forumId, typeId, page, savedList, messageList, searching, myPosts, allHistory,
+            sessionId, loggedOut, forumId, threadList.choice.value.typeId, page, savedList, messageList, searching, myPosts, allHistory,
             searchQuery, overScreen, smsDialog, openThread,
         ).writeTo(outState)
     }
@@ -564,13 +552,11 @@ class MainScreenActivity : AppCompatActivity() {
             MainAction.RefreshMyPosts -> myPosts?.let { myList(it).refresh() }
             MainAction.LoadMoreMyPosts -> myPosts?.let { myList(it).loadMore() }
             is MainAction.SortByPostTime -> {
-                settings.setSortByPostTime(forumId, action.byPostTime)
-                sortByPostTime = action.byPostTime
+                threadList.sortByPostTime(action.byPostTime)
                 reload()
             }
             is MainAction.ShowSticky -> {
-                settings.isShowStickThreads = action.show
-                showSticky = action.show
+                threadList.showSticky(action.show)
                 reload()
             }
             MainAction.NewThread -> FragmentUtils.showNewPostActivity(this, forumId, sessionId)
@@ -660,21 +646,12 @@ class MainScreenActivity : AppCompatActivity() {
         savedMenu = null
         page = Destination.Forums
         if (fid == forumId) return
-        forumId = fid
-        typeId = settings.getThreadTypeId(fid)
-        settings.lastForumId = fid
-        sortByPostTime = settings.isSortByPostTime(fid)
         loggedOut = false
-        threadList.clear()
-        threadList.setForum(fid)
-        threadList.setType(typeId)
-        threadList.refresh()
+        threadList.selectForum(fid)
     }
 
     private fun selectType(id: String) {
-        typeId = id
-        settings.setThreadTypeId(forumId, id)
-        threadList.setType(id)
+        threadList.selectType(id)
         reload()
     }
 
@@ -892,10 +869,6 @@ class MainScreenActivity : AppCompatActivity() {
                 login.openLastAccount()
             }
             ThreadListViewModel.Event.UidLearned -> login.refreshAccounts()
-            ThreadListViewModel.Event.StaleType -> {
-                typeId = ""
-                settings.setThreadTypeId(forumId, "")
-            }
             ThreadListViewModel.Event.FirstPageEmpty -> showMessage("置顶贴较多，请在网页版论坛 个人中心 将 论坛个性化设定 - 每页主题 设为 默认")
             ThreadListViewModel.Event.Offline -> {
                 reloading = false

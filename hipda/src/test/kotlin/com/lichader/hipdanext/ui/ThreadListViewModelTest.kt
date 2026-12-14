@@ -4,11 +4,13 @@ import com.lichader.hipdanext.data.ForumErrorFormatter
 import com.lichader.hipdanext.data.site.NetworkCache
 import com.lichader.hipdanext.data.threads.ThreadListCache
 import com.lichader.hipdanext.data.threads.ThreadListRepository
+import com.lichader.hipdanext.data.threads.ThreadListSettings
 import com.lichader.hipdanext.data.threads.ThreadListResult
 import com.lichader.hipdanext.data.threads.SavedThreads
 import com.lichader.hipdanext.forum.ForumException
 import com.lichader.hipdanext.forum.threads.ThreadSummary
 import com.lichader.hipdanext.forum.threads.ThreadType
+import com.lichader.hipdanext.ui.ThreadListViewModel.Choice
 import com.lichader.hipdanext.ui.ThreadListViewModel.Event
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,7 @@ class ThreadListViewModelTest {
     private val repository = FakeThreadListRepository()
     private val saved = FakeThreadListCache()
     private val networkCache = FakeNetworkCache()
+    private val settings = FakeSettings()
     private val events = mutableListOf<Event>()
     private var connected = true
 
@@ -48,9 +51,9 @@ class ThreadListViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.createViewModel(): ThreadListViewModel {
-        val viewModel = ThreadListViewModel(repository, ForumErrorFormatter { connected }, saved, networkCache)
+        val viewModel = ThreadListViewModel(repository, ForumErrorFormatter { connected }, saved, networkCache, settings)
         viewModel.clock = { NOW }
-        viewModel.setForum(2)
+        viewModel.open(2, null)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.toList(events) }
         return viewModel
     }
@@ -85,14 +88,14 @@ class ThreadListViewModelTest {
 
         viewModel.start()
         advanceUntilIdle()
-        assertEquals("no type yet", listOf<String?>(null), repository.requestedTypes)
+        assertEquals("no type yet", listOf<String?>(""), repository.requestedTypes)
 
-        viewModel.setType("9")
+        viewModel.selectType("9")
         viewModel.refresh()
         advanceUntilIdle()
         viewModel.loadMore()
         advanceUntilIdle()
-        assertEquals(listOf(null, "9", "9"), repository.requestedTypes)
+        assertEquals(listOf("", "9", "9"), repository.requestedTypes)
         assertEquals("later pages don't replace them", repository.types[1], viewModel.state.value.types)
     }
 
@@ -101,13 +104,15 @@ class ThreadListViewModelTest {
         repository.pages[1] = (1..10).map(Int::toString)
         repository.types[1] = listOf(ThreadType("", "全部"), ThreadType("9", "聚会"))
         val viewModel = createViewModel()
-        viewModel.setType("77")
+        viewModel.selectType("77")
 
         viewModel.start()
         advanceUntilIdle()
 
         assertEquals(listOf<String?>("77", ""), repository.requestedTypes)
-        assertEquals(listOf(Event.StaleType, Event.Loaded(1)), events)
+        assertEquals(listOf(Event.Loaded(1)), events)
+        assertEquals("", viewModel.choice.value.typeId)
+        assertEquals("the forum forgets it", "", settings.types[2])
         assertEquals(10, viewModel.tids().size)
 
         viewModel.refresh()
@@ -229,7 +234,7 @@ class ThreadListViewModelTest {
 
     @Test
     fun theListShowsWhatWasSavedWhileItsFirstPageLoads() = runTest(dispatcher) {
-        saved.lists[2 to null] = listOf(summary("1"), summary("2"))
+        saved.lists[2 to ""] = listOf(summary("1"), summary("2"))
         repository.pages[1] = (1..10).map(Int::toString)
         val gate = CompletableDeferred<Unit>()
         repository.gate = gate
@@ -245,12 +250,12 @@ class ThreadListViewModelTest {
         advanceUntilIdle()
         assertEquals((1..10).map(Int::toString), viewModel.tids())
         assertFalse(viewModel.state.value.refreshingSaved)
-        assertEquals("the new first page is saved", (1..10).map(Int::toString), saved.lists[2 to null]!!.map { it.tid })
+        assertEquals("the new first page is saved", (1..10).map(Int::toString), saved.lists[2 to ""]!!.map { it.tid })
     }
 
     @Test
     fun aFailedLoadKeepsTheSavedRows() = runTest(dispatcher) {
-        saved.lists[2 to null] = listOf(summary("1"))
+        saved.lists[2 to ""] = listOf(summary("1"))
         repository.error = UnknownHostException()
         val viewModel = createViewModel()
 
@@ -302,7 +307,7 @@ class ThreadListViewModelTest {
 
     @Test
     fun aForumThatCantBeOpenedShowsTheSavedPageUnderTheBannerAndRetryingIsOneRequest() = runTest(dispatcher) {
-        saved.lists[2 to null] = listOf(summary("1"), summary("2"))
+        saved.lists[2 to ""] = listOf(summary("1"), summary("2"))
         repository.error = ForumException.Http(502, "Bad Gateway")
         val viewModel = createViewModel()
 
@@ -367,7 +372,7 @@ class ThreadListViewModelTest {
         advanceUntilIdle()
 
         repository.error = ForumException.Http(503, "Service Unavailable")
-        viewModel.setType("9")
+        viewModel.selectType("9")
         viewModel.refresh()
         advanceUntilIdle()
         assertEquals(listOf("90"), viewModel.tids())
@@ -375,7 +380,7 @@ class ThreadListViewModelTest {
         assertTrue(viewModel.state.value.unreachable)
         assertEquals("the forum's types stay", repository.types[1], viewModel.state.value.types)
 
-        viewModel.setType("7")
+        viewModel.selectType("7")
         viewModel.refresh()
         advanceUntilIdle()
         assertEquals(emptyList<String>(), viewModel.tids())
@@ -439,8 +444,8 @@ class ThreadListViewModelTest {
 
     @Test
     fun withoutNetworkTheSavedPageShowsWithItsTimeAndNothingIsAsked() = runTest(dispatcher) {
-        saved.lists[2 to null] = listOf(summary("1"), summary("2"))
-        saved.types[2 to null] = listOf(ThreadType("", "全部"), ThreadType("9", "聚会"))
+        saved.lists[2 to ""] = listOf(summary("1"), summary("2"))
+        saved.types[2 to ""] = listOf(ThreadType("", "全部"), ThreadType("9", "聚会"))
         connected = false
         val viewModel = createViewModel()
 
@@ -450,7 +455,7 @@ class ThreadListViewModelTest {
         val state = viewModel.state.value
         assertEquals(listOf("1", "2"), viewModel.tids())
         assertEquals(SAVED_AT, state.offline)
-        assertEquals("the saved types show too", saved.types[2 to null], state.types)
+        assertEquals("the saved types show too", saved.types[2 to ""], state.types)
         assertEquals(null, state.down)
         assertFalse(state.loading || state.refreshingSaved)
         assertEquals(emptyList<Int>(), repository.requested)
@@ -538,19 +543,102 @@ class ThreadListViewModelTest {
         advanceUntilIdle()
 
         connected = false
-        viewModel.setType("9")
+        viewModel.selectType("9")
         viewModel.refresh()
         advanceUntilIdle()
         assertEquals(listOf("90"), viewModel.tids())
         assertEquals(SAVED_AT, viewModel.state.value.offline)
         assertEquals("the forum's types stay", repository.types[1], viewModel.state.value.types)
 
-        viewModel.setType("7")
+        viewModel.selectType("7")
         viewModel.refresh()
         advanceUntilIdle()
         assertEquals(emptyList<String>(), viewModel.tids())
         assertEquals(ForumErrorFormatter.NO_NETWORK, viewModel.state.value.down)
         assertEquals(listOf(1), repository.requested)
+    }
+
+    @Test
+    fun theListOpensOnTheForumAskedForOrTheLastOneAndRemembersIt() = runTest(dispatcher) {
+        settings.types[6] = "3"
+        val viewModel = createViewModel()
+        assertEquals(Choice(2, ""), viewModel.choice.value)
+        assertEquals(2, settings.lastForumId)
+
+        settings.lastForumId = 6
+        viewModel.open(null, null)
+        assertEquals("the last forum, on its type", Choice(6, "3"), viewModel.choice.value)
+        viewModel.open(null, "5")
+        assertEquals("a type kept by the screen", Choice(6, "5"), viewModel.choice.value)
+        assertEquals("is not remembered again", "3", settings.types[6])
+
+        // A forum the app doesn't list, such as one the forum closed.
+        viewModel.open(59, null)
+        assertEquals("the user's first forum", 7, viewModel.choice.value.forumId)
+        assertEquals("opens next time", 7, settings.lastForumId)
+        advanceUntilIdle()
+        assertEquals("nothing loads yet", emptyList<Int>(), repository.requested)
+    }
+
+    @Test
+    fun anotherForumLoadsItsFirstPageOnItsOwnTypeAndOrder() = runTest(dispatcher) {
+        repository.pages[1] = (1..10).map(Int::toString)
+        repository.types[1] = listOf(ThreadType("", "全部"), ThreadType("3", "笔记本电脑"))
+        settings.types[6] = "3"
+        settings.byPostTime += 6
+        val viewModel = createViewModel()
+        viewModel.start()
+        advanceUntilIdle()
+
+        viewModel.selectForum(6)
+        assertEquals(Choice(6, "3", sortByPostTime = true), viewModel.choice.value)
+        assertEquals("the last forum's threads go at once", emptyList<String>(), viewModel.tids())
+        advanceUntilIdle()
+        assertEquals(10, viewModel.tids().size)
+        assertEquals(listOf<String?>("", "3"), repository.requestedTypes)
+        assertEquals(listOf(1, 1), repository.requested)
+        assertEquals("opens next time", 6, settings.lastForumId)
+    }
+
+    @Test
+    fun theTypeOrderAndStickyThreadsAreRememberedAndReadAgain() = runTest(dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.selectType("9")
+        viewModel.sortByPostTime(true)
+        viewModel.showSticky(false)
+        assertEquals(Choice(2, "9", sortByPostTime = true, showSticky = false), viewModel.choice.value)
+        assertEquals("9", settings.types[2])
+        assertEquals(setOf(2), settings.byPostTime)
+        assertFalse(settings.showSticky)
+        advanceUntilIdle()
+        assertEquals("the screen asks for the page", emptyList<Int>(), repository.requested)
+
+        // Changed elsewhere, as by importing a settings file.
+        settings.byPostTime.clear()
+        settings.showSticky = true
+        viewModel.readSettings()
+        assertEquals(Choice(2, "9", sortByPostTime = false, showSticky = true), viewModel.choice.value)
+    }
+
+    private class FakeSettings : ThreadListSettings {
+        override val forums = listOf(7, 2, 6)
+        override var lastForumId = 0
+        val types = mutableMapOf<Int, String>()
+        val byPostTime = mutableSetOf<Int>()
+        override var showSticky = false
+
+        override fun threadType(fid: Int) = types[fid].orEmpty()
+
+        override fun setThreadType(fid: Int, typeId: String) {
+            types[fid] = typeId
+        }
+
+        override fun sortByPostTime(fid: Int) = fid in byPostTime
+
+        override fun setSortByPostTime(fid: Int, byPostTime: Boolean) {
+            if (byPostTime) this.byPostTime += fid else this.byPostTime -= fid
+        }
     }
 
     private class FakeNetworkCache : NetworkCache {

@@ -37,9 +37,11 @@ import com.lichader.hipdanext.data.thread.SavedThreadDrafts
 import com.lichader.hipdanext.data.thread.ThreadDrafts
 import com.lichader.hipdanext.data.thread.ThreadRepository
 import com.lichader.hipdanext.data.threads.DefaultThreadListRepository
+import com.lichader.hipdanext.data.threads.DefaultThreadListSettings
 import com.lichader.hipdanext.data.threads.FileThreadListCache
 import com.lichader.hipdanext.data.threads.ThreadListCache
 import com.lichader.hipdanext.data.threads.ThreadListRepository
+import com.lichader.hipdanext.data.threads.ThreadListSettings
 import com.lichader.hipdanext.data.transfer.DefaultSettingsTransfer
 import com.lichader.hipdanext.data.transfer.SettingsTransfer
 import com.lichader.hipdanext.data.user.DefaultUserRepository
@@ -115,6 +117,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindThreadListCache(impl: FileThreadListCache): ThreadListCache
+
+    @Binds
+    abstract fun bindThreadListSettings(impl: DefaultThreadListSettings): ThreadListSettings
 
     @Binds
     abstract fun bindUserRepository(impl: DefaultUserRepository): UserRepository
