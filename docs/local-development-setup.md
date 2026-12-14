@@ -102,7 +102,7 @@ From the repository root:
 ./gradlew :hipda:assembleDebug
 ```
 
-The first run downloads Gradle 9.6.0 and all dependencies from Maven Central, Google Maven, and JitPack, so it needs network access to those hosts. The APK is written to `hipda/build/outputs/apk/debug/`.
+The first run downloads Gradle 9.6.0 and all dependencies from Maven Central and Google Maven, so it needs network access to those hosts. The APK is written to `hipda/build/outputs/apk/debug/`.
 
 ## 5. Run on a Device or Emulator
 
