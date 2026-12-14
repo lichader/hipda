@@ -20,7 +20,7 @@ Updated again on 2026-12-13, now that the Compose redesign has shipped: the ten 
 
 What the partly addressed findings still need:
 - **TD-40:** the device checks on the other API levels and real devices, and the owner's checks on the real account; the matrix and the release checklist are in the [Android 17 migration](../android-17-migration.md).
-- **TD-44:** splitting `MainScreenActivity` (1,117 lines) and `ThreadScreenViewModel` (798 since #306), one responsibility at a time.
+- **TD-44:** splitting `MainScreenActivity` (1,065 lines, after its read marks, accounts and saved state moved out on 2026-12-14) and `ThreadScreenViewModel` (798 since #306), one responsibility at a time.
 
 What the open findings need:
 - **TD-35:** measuring typing in a long smiley-heavy draft before changing how the editor rescans it.

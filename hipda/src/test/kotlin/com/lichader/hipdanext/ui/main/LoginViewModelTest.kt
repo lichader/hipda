@@ -365,6 +365,57 @@ class LoginViewModelTest {
         assertEquals(listOf("forget user_2"), account.calls)
     }
 
+    @Test
+    fun theAccountsAreReadWhenAsked() = runTest(dispatcher) {
+        settings.username = "user_1"
+        settings.uid = "100"
+        settings.saveCurrentProfile()
+        val viewModel = viewModel()
+        assertEquals("nothing until read", Accounts(), viewModel.accounts.value)
+
+        account.loggedIn = true
+        viewModel.refreshAccounts()
+        assertEquals(Accounts(AccountEntry("user_1", "100"), listOf(AccountEntry("user_1", "100"))), viewModel.accounts.value)
+
+        account.loggedIn = false
+        viewModel.refreshAccounts()
+        assertEquals("logged out, the saved one stays", Accounts(null, listOf(AccountEntry("user_1", "100"))), viewModel.accounts.value)
+    }
+
+    @Test
+    fun loggingOutForgetsTheAccountOnlyWhenAsked() = runTest(dispatcher) {
+        settings.username = "user_1"
+        val viewModel = viewModel()
+
+        viewModel.logout(forget = false)
+        viewModel.logout(forget = true)
+
+        assertEquals(listOf("logout", "logout", "forget user_1"), account.calls)
+    }
+
+    @Test
+    fun aRefusedLoginDropsTheDetailsKept() = runTest(dispatcher) {
+        settings.username = "user_1"
+        settings.password = "secret"
+        settings.secQuestion = "3"
+        settings.secAnswer = "answer"
+
+        viewModel().dropRefusedLogin()
+
+        assertEquals(listOf("", "", "", ""), listOf(settings.username, settings.password, settings.secQuestion, settings.secAnswer))
+    }
+
+    @Test
+    fun theSheetOpensForTheAccountLastUsed() = runTest(dispatcher) {
+        settings.username = "user_1"
+        settings.secQuestion = "3"
+        val viewModel = viewModel()
+
+        viewModel.openLastAccount()
+
+        assertEquals(LoginForm(username = "user_1", question = "3"), viewModel.form.value)
+    }
+
     private class FakeAccount : AccountRepository {
         var outcome: LoginOutcome = LoginOutcome.Success
         var logins = 0
@@ -413,7 +464,9 @@ class LoginViewModelTest {
             return outcome
         }
 
-        override fun logout() = Unit
+        override fun logout() {
+            calls += "logout"
+        }
 
         override fun leave() {
             calls += "leave"

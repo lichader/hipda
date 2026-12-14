@@ -40,12 +40,9 @@ import com.lichader.hipdanext.bean.SearchBean
 import com.lichader.hipdanext.data.account.LoginEvent
 import com.lichader.hipdanext.data.account.LoginOutcome
 import com.lichader.hipdanext.data.history.HistoryEntry
-import com.lichader.hipdanext.data.history.HistoryRepository
-import com.lichader.hipdanext.data.history.ReadProgress
 import com.lichader.hipdanext.data.lists.SimpleListType
 import com.lichader.hipdanext.data.messages.ConversationsChanged
 import com.lichader.hipdanext.data.thread.ThreadUpdates
-import com.lichader.hipdanext.db.HistoryDao
 import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.forum.lists.ListItem as Message
 import com.lichader.hipdanext.forum.lists.ListItem as SavedThread
@@ -85,9 +82,7 @@ import com.lichader.hipdanext.utils.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The main screen. It gets every launch, from the launcher's icon and shortcuts (through the old main screen's name,
@@ -106,13 +101,12 @@ class MainScreenActivity : AppCompatActivity() {
     @Inject lateinit var notiHelper: NotiHelper
     @Inject lateinit var endpoints: HiPdaEndpoints
     @Inject lateinit var startup: MainScreenStartup
-    @Inject lateinit var history: HistoryDao
-    @Inject lateinit var historyRepository: HistoryRepository
     @Inject lateinit var threadServices: ThreadServices
     @Inject lateinit var conversationsChanged: ConversationsChanged
 
     private val threadList: ThreadListViewModel by viewModels()
     private val historyPage: HistoryViewModel by viewModels()
+    private val readMarks: ReadMarksViewModel by viewModels()
     /** 收藏's lists, apart from the other simple lists this screen may show later. */
     private val savedThreads by lazy { ViewModelProvider(this)["saved", SimpleListViewModel::class.java] }
     /** 消息's lists. */
@@ -144,17 +138,12 @@ class MainScreenActivity : AppCompatActivity() {
     /** How many times the thread list found no network and asked nothing; see [MainScreenState.offlineTries]. */
     private var offlineTries by mutableIntStateOf(0)
     private var loggedOut by mutableStateOf(false)
-    private var account by mutableStateOf<AccountEntry?>(null)
-    private var savedAccounts by mutableStateOf(emptyList<AccountEntry>())
     private var unreadMessages by mutableIntStateOf(0)
     private var newNotices by mutableIntStateOf(0)
     private var avatars by mutableStateOf<AvatarSource?>(null)
     private var appearance by mutableStateOf(Appearance())
     private var sortByPostTime by mutableStateOf(false)
     private var showSticky by mutableStateOf(true)
-    private var visited by mutableStateOf(emptySet<String>())
-    private var seenReplies by mutableStateOf(emptyMap<String, Int>())
-    private var readProgress by mutableStateOf(emptyMap<String, ReadProgress>())
     private var urlDialog by mutableStateOf<UrlDialog?>(null)
     /** The thread open beside the list, on a wide window. */
     private var openThread by mutableStateOf<ThreadRequest?>(null)
@@ -199,52 +188,41 @@ class MainScreenActivity : AppCompatActivity() {
             finish()
             return
         }
-        sessionId = savedInstanceState?.getString(STATE_SESSION) ?: UUID.randomUUID().toString()
+        val saved = savedInstanceState?.let(MainScreenSaved::from)
+        sessionId = saved?.sessionId ?: UUID.randomUUID().toString()
         val link = if (savedInstanceState == null) FragmentUtils.parse(intent) else null
         // A forum the app doesn't list, such as one the forum closed, opens the user's first forum instead.
         forumId = (
-            savedInstanceState?.getInt(STATE_FORUM)
+            saved?.forumId
                 ?: (link as? FragmentArgs.Forum)?.fid
                 ?: settings.lastForumId
             ).takeIf { HiUtils.isForumValid(it) } ?: settings.forums.first()
         // The forum shown is the one the app opens next time.
         settings.lastForumId = forumId
-        typeId = savedInstanceState?.getString(STATE_TYPE) ?: settings.getThreadTypeId(forumId)
-        page = savedInstanceState?.getString(STATE_PAGE)?.let(Destination::valueOf) ?: Destination.Forums
-        savedList = savedInstanceState?.getString(STATE_SAVED)?.let(SavedThreads::valueOf) ?: SavedThreads.FAVORITES
+        typeId = saved?.typeId ?: settings.getThreadTypeId(forumId)
+        page = saved?.page ?: Destination.Forums
+        savedList = saved?.savedList ?: SavedThreads.FAVORITES
         // Logged out, the screen made again, as after a rotation, asks the forum nothing: the user logs in first.
-        loggedOut = savedInstanceState?.getBoolean(STATE_LOGGED_OUT) == true
+        loggedOut = saved?.loggedOut == true
         val load = !loggedOut
         // A page shown before the activity was recreated loads again, if its list was lost with the process.
         if (page == Destination.Favorites) showSaved(load)
-        messageList = savedInstanceState?.getString(STATE_MESSAGES)?.let(MessageList::valueOf) ?: MessageList.Sms
+        messageList = saved?.messageList ?: MessageList.Sms
         if (page == Destination.Messages) {
             messages.init(messageList.type)
             if (load) messages.start()
         }
-        myPosts = savedInstanceState?.getString(STATE_MY_POSTS)?.let(MyPosts::valueOf)
+        myPosts = saved?.myPosts
         myPosts?.let { showMyPosts(it, load) }
-        allHistory = savedInstanceState?.getBoolean(STATE_ALL_HISTORY) == true
-        smsDialog = savedInstanceState?.getString(STATE_SMS_TEXT)?.let { SmsDialog(savedInstanceState.getString(STATE_SMS_TO).orEmpty(), it) }
-        searching = savedInstanceState?.getBoolean(STATE_SEARCHING) == true
-        searchQuery = SearchResults(
-            savedInstanceState?.getString(STATE_SEARCH_QUERY).orEmpty(),
-            savedInstanceState?.getBoolean(STATE_SEARCH_FULLTEXT) == true,
-            savedInstanceState?.getBoolean(STATE_SEARCH_ALL_FORUMS) == true,
-            fromLink = savedInstanceState?.getBoolean(STATE_SEARCH_FROM_LINK) == true,
-        )
+        allHistory = saved?.allHistory == true
+        smsDialog = saved?.smsDialog
+        searching = saved?.searching == true
+        searchQuery = saved?.searchQuery ?: SearchResults()
         if (page == Destination.NewPosts) showNewPosts(load)
-        openThread = savedInstanceState?.getString(STATE_THREAD)?.let { tid ->
-            ThreadRequest(
-                tid,
-                savedInstanceState.getString(STATE_THREAD_TITLE).orEmpty(),
-                savedInstanceState.getInt(STATE_THREAD_FORUM),
-                savedInstanceState.getString(STATE_THREAD_STARTER).orEmpty(),
-            )
-        }
+        openThread = saved?.openThread
         threadList.setForum(forumId)
         threadList.setType(typeId)
-        overScreen = savedInstanceState?.getBoolean(STATE_OVER_SCREEN)
+        overScreen = saved?.overScreen
             ?: (intent.getBooleanExtra(Constants.EXTRA_OVER_SCREEN, false) && link?.isMainScreenPage == true)
         // Over another screen the forum's threads load only once they show; see setContent.
         if (load && !overScreen) threadList.start()
@@ -268,6 +246,8 @@ class MainScreenActivity : AppCompatActivity() {
             val draftCounts by outbox.counts.collectAsStateWithLifecycle()
             val transferState by transfer.state.collectAsStateWithLifecycle()
             val smsInFlight by smsSending.sending.collectAsStateWithLifecycle()
+            val marks by readMarks.marks.collectAsStateWithLifecycle()
+            val accounts by login.accounts.collectAsStateWithLifecycle()
             val forums = forums()
             val state = MainScreenState(
                 forums = forums,
@@ -283,16 +263,16 @@ class MainScreenActivity : AppCompatActivity() {
                 unreachable = list.unreachable,
                 offlineTries = offlineTries,
                 loggedOut = loggedOut,
-                account = account,
-                savedAccounts = savedAccounts,
+                account = accounts.current,
+                savedAccounts = accounts.saved,
                 unreadMessages = unreadMessages,
                 avatars = avatars,
                 appearance = appearance,
                 sortByPostTime = sortByPostTime,
                 showSticky = showSticky,
-                visited = visited,
-                seenReplies = seenReplies,
-                readProgress = readProgress,
+                visited = marks.visited,
+                seenReplies = marks.seenReplies,
+                readProgress = marks.progress,
                 urlDialog = urlDialog,
                 page = page,
                 history = history,
@@ -422,7 +402,7 @@ class MainScreenActivity : AppCompatActivity() {
                         val tid = event.tid
                         if (event.fid == forumId && tid != null) threadList.updateThread(tid, event.title, event.replyCount)
                         // The thread's last page showed, as beside the list: the user has seen its replies.
-                        tid?.let { sawReplies(it, event.replyCount) }
+                        tid?.let { readMarks.sawReplies(it, event.replyCount) }
                     }
                 }
                 launch {
@@ -507,18 +487,13 @@ class MainScreenActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        updateAccount()
+        login.refreshAccounts()
         updateUnread()
         appearance = readAppearance(settings)
         sortByPostTime = settings.isSortByPostTime(forumId)
         showSticky = settings.isShowStickThreads
         // Threads opened anywhere, such as from search or a notification, count too.
-        lifecycleScope.launch {
-            val seen = withContext(Dispatchers.IO) { history.seenReplies }
-            visited = seen.keys
-            seenReplies = seen.mapNotNull { (tid, replies) -> replies?.let { tid to it } }.toMap()
-        }
-        lifecycleScope.launch { readProgress = historyRepository.readProgress() }
+        readMarks.load()
         avatars = AvatarSource(endpoints::avatar)
         outbox.refresh()
         // A thread read meanwhile moved up in 浏览记录, on 我的 too.
@@ -527,32 +502,10 @@ class MainScreenActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_SESSION, sessionId)
-        outState.putBoolean(STATE_LOGGED_OUT, loggedOut)
-        outState.putInt(STATE_FORUM, forumId)
-        outState.putString(STATE_TYPE, typeId)
-        outState.putString(STATE_PAGE, page.name)
-        outState.putString(STATE_SAVED, savedList.name)
-        outState.putString(STATE_MESSAGES, messageList.name)
-        outState.putBoolean(STATE_SEARCHING, searching)
-        myPosts?.let { outState.putString(STATE_MY_POSTS, it.name) }
-        outState.putBoolean(STATE_ALL_HISTORY, allHistory)
-        outState.putString(STATE_SEARCH_QUERY, searchQuery.query)
-        outState.putBoolean(STATE_SEARCH_FULLTEXT, searchQuery.fullText)
-        outState.putBoolean(STATE_SEARCH_ALL_FORUMS, searchQuery.allForums)
-        outState.putBoolean(STATE_SEARCH_FROM_LINK, searchQuery.fromLink)
-        outState.putBoolean(STATE_OVER_SCREEN, overScreen)
-        // What was typed into 写短消息 stays; a message being sent is not sent again by itself.
-        smsDialog?.let {
-            outState.putString(STATE_SMS_TO, it.recipient)
-            outState.putString(STATE_SMS_TEXT, it.content)
-        }
-        openThread?.let {
-            outState.putString(STATE_THREAD, it.tid)
-            outState.putString(STATE_THREAD_TITLE, it.title)
-            outState.putInt(STATE_THREAD_FORUM, it.fid)
-            outState.putString(STATE_THREAD_STARTER, it.starterUid)
-        }
+        MainScreenSaved(
+            sessionId, loggedOut, forumId, typeId, page, savedList, messageList, searching, myPosts, allHistory,
+            searchQuery, overScreen, smsDialog, openThread,
+        ).writeTo(outState)
     }
 
     private fun onAction(action: MainAction) {
@@ -651,7 +604,7 @@ class MainScreenActivity : AppCompatActivity() {
             MainAction.Drafts -> startActivity(Intent(this, DraftsActivity::class.java))
             MainAction.Blacklist -> startActivity(Intent(this, BlacklistActivity::class.java))
             MainAction.Settings -> startActivity(Intent(this, SettingActivity::class.java))
-            MainAction.Login -> showLogin()
+            MainAction.Login -> login.openLastAccount()
             is MainAction.EditLogin -> login.edit(action.username, action.password, action.question, action.answer)
             MainAction.SubmitLogin -> login.submit()
             MainAction.CloseLogin -> {
@@ -674,10 +627,10 @@ class MainScreenActivity : AppCompatActivity() {
             MainAction.CloseUrlDialog -> urlDialog = null
             is MainAction.Logout -> logout(action.forget)
             is MainAction.SwitchAccount -> switchAccount(action.username)
-            MainAction.AddAccount -> showLogin(username = "", secQuestion = "")
+            MainAction.AddAccount -> login.open("", "")
             is MainAction.RemoveAccount -> {
                 login.forget(action.username)
-                updateAccount()
+                login.refreshAccounts()
                 showMessage("已移除账号 ${action.username}")
             }
         }
@@ -742,10 +695,7 @@ class MainScreenActivity : AppCompatActivity() {
     /** Opens [thread], at its last reply if [atLastPage], and records it in 浏览记录. */
     private fun openThread(thread: ThreadSummary, atLastPage: Boolean) {
         showThread(ThreadRequest(thread.tid, thread.title, forumId, thread.authorId, if (atLastPage) -1 else 1, atLastPage))
-        visited = visited + thread.tid
-        val replies = thread.replyCount.toIntOrNull()
-        replies?.let { sawReplies(thread.tid, it) }
-        history.saveHistoryInBackground(thread.tid, forumId.toString(), thread.title, thread.authorId, thread.author, thread.timeCreate, replies)
+        readMarks.opened(thread, forumId)
     }
 
     /**
@@ -759,11 +709,6 @@ class MainScreenActivity : AppCompatActivity() {
     /** Opens [request] beside the list on a wide window, or on its own screen. */
     private fun showThread(request: ThreadRequest) {
         if (twoPanes) openThread = request else startActivity(ThreadScreenActivity.intent(this, request))
-    }
-
-    /** The user has seen thread [tid] with [replies] replies; a thread's count only grows. */
-    private fun sawReplies(tid: String, replies: Int) {
-        if (replies > (seenReplies[tid] ?: -1)) seenReplies = seenReplies + (tid to replies)
     }
 
     private fun myList(list: MyPosts) = if (list == MyPosts.Threads) myThreads else myReplies
@@ -788,7 +733,7 @@ class MainScreenActivity : AppCompatActivity() {
         savedThreads.init(savedList.type)
         if (load) savedThreads.start()
         // How far the threads are read, which reading one beside the list or 浏览记录 changed.
-        lifecycleScope.launch { readProgress = historyRepository.readProgress() }
+        readMarks.loadProgress()
     }
 
     private val SavedThreads.type get() = if (this == SavedThreads.FAVORITES) SimpleListType.FAVORITES else SimpleListType.ATTENTION
@@ -880,7 +825,7 @@ class MainScreenActivity : AppCompatActivity() {
             is SimpleListViewModel.Event.Failed -> showMessage(event.message)
             SimpleListViewModel.Event.NotLoggedIn -> {
                 loggedOut = true
-                showLogin()
+                login.openLastAccount()
             }
         }
     }
@@ -926,7 +871,7 @@ class MainScreenActivity : AppCompatActivity() {
             // As the forum's list does.
             SimpleListViewModel.Event.NotLoggedIn -> {
                 loggedOut = true
-                showLogin()
+                login.openLastAccount()
             }
         }
     }
@@ -944,9 +889,9 @@ class MainScreenActivity : AppCompatActivity() {
             ThreadListViewModel.Event.NotLoggedIn -> {
                 reloading = false
                 loggedOut = true
-                showLogin()
+                login.openLastAccount()
             }
-            ThreadListViewModel.Event.UidLearned -> updateAccount()
+            ThreadListViewModel.Event.UidLearned -> login.refreshAccounts()
             ThreadListViewModel.Event.StaleType -> {
                 typeId = ""
                 settings.setThreadTypeId(forumId, "")
@@ -1020,11 +965,6 @@ class MainScreenActivity : AppCompatActivity() {
         }
     }
 
-    /** The login sheet, with the account last used filled in. */
-    private fun showLogin(username: String = settings.username.orEmpty(), secQuestion: String = settings.secQuestion.orEmpty()) {
-        login.open(username, secQuestion)
-    }
-
     /** What the main screen does with a login, typed in or automatic. */
 
     private fun onLoginEvent(event: LoginEvent) {
@@ -1034,9 +974,9 @@ class MainScreenActivity : AppCompatActivity() {
             is LoginEvent.Started -> Unit
             // The session ended and no password is kept (#4).
             is LoginEvent.SessionEnded -> {
-                updateAccount()
+                login.refreshAccounts()
                 UIUtils.toast("登录已过期，请重新登录")
-                showLogin()
+                login.openLastAccount()
             }
             is LoginEvent.Ended -> if (event.outcome == LoginOutcome.Success) {
                 if (event.manual) {
@@ -1044,7 +984,7 @@ class MainScreenActivity : AppCompatActivity() {
                     // A login typed in may be another account's.
                     onAccountChanged()
                 } else {
-                    updateAccount()
+                    login.refreshAccounts()
                     loggedOut = false
                     refreshThreads()
                     chores.afterLogin()
@@ -1052,14 +992,9 @@ class MainScreenActivity : AppCompatActivity() {
             } else {
                 // The forum refused them: the login details go. The saved account stays, as no password is kept
                 // with it (#4): a mistyped password doesn't take it off the accounts to switch between.
-                if (event.outcome is LoginOutcome.Refused) {
-                    settings.username = ""
-                    settings.password = ""
-                    settings.secQuestion = ""
-                    settings.secAnswer = ""
-                }
+                if (event.outcome is LoginOutcome.Refused) login.dropRefusedLogin()
                 // A typed login left the account before it; what showed of that one goes.
-                if (event.manual && !login.isLoggedIn()) onAccountChanged() else updateAccount()
+                if (event.manual && !login.isLoggedIn()) onAccountChanged() else login.refreshAccounts()
                 // A login typed into a sheet shows its error there, whether this screen's or the editor's.
                 if (!event.manual) showMessage(login.failureMessage(event.outcome))
             }
@@ -1067,12 +1002,10 @@ class MainScreenActivity : AppCompatActivity() {
     }
 
     private fun logout(forget: Boolean) {
-        val username = settings.username
-        login.logout()
-        if (forget) login.forget(username)
+        login.logout(forget)
         onAccountChanged()
         showMessage(if (forget) "已退出登录并清除登录信息" else "已退出登录")
-        showLogin()
+        login.openLastAccount()
     }
 
     /**
@@ -1091,7 +1024,7 @@ class MainScreenActivity : AppCompatActivity() {
      * when next shown. The repositories drop what a request of the last account brings back (TD-22).
      */
     private fun onAccountChanged() {
-        updateAccount()
+        login.refreshAccounts()
         updateUnread()
         savedMenu = null
         savedCounts = emptyMap()
@@ -1120,11 +1053,6 @@ class MainScreenActivity : AppCompatActivity() {
         lifecycleScope.launch { snackbar.showSnackbar(message) }
     }
 
-    private fun updateAccount() {
-        account = if (login.isLoggedIn()) AccountEntry(settings.username.orEmpty(), settings.uid.orEmpty()) else null
-        savedAccounts = login.savedAccounts()
-    }
-
     private fun updateUnread() {
         val noti = notiHelper.currentNotification
         unreadMessages = noti.smsCount + noti.threadCount
@@ -1134,28 +1062,4 @@ class MainScreenActivity : AppCompatActivity() {
     private fun forums(): List<ForumEntry> = settings.forums.map { ForumEntry(it, forumName(it)) }
 
     private fun forumName(fid: Int): String = HiUtils.getForumByFid(fid)?.name ?: "论坛 $fid"
-
-    private companion object {
-        const val STATE_SESSION = "session"
-        const val STATE_LOGGED_OUT = "logged_out"
-        const val STATE_FORUM = "forum"
-        const val STATE_TYPE = "type"
-        const val STATE_PAGE = "page"
-        const val STATE_SAVED = "saved"
-        const val STATE_MESSAGES = "messages"
-        const val STATE_SMS_TO = "sms_to"
-        const val STATE_SMS_TEXT = "sms_text"
-        const val STATE_SEARCHING = "searching"
-        const val STATE_MY_POSTS = "my_posts"
-        const val STATE_ALL_HISTORY = "all_history"
-        const val STATE_SEARCH_QUERY = "search_query"
-        const val STATE_SEARCH_FULLTEXT = "search_fulltext"
-        const val STATE_SEARCH_ALL_FORUMS = "search_all_forums"
-        const val STATE_SEARCH_FROM_LINK = "search_from_link"
-        const val STATE_OVER_SCREEN = "over_screen"
-        const val STATE_THREAD = "thread"
-        const val STATE_THREAD_TITLE = "thread_title"
-        const val STATE_THREAD_FORUM = "thread_forum"
-        const val STATE_THREAD_STARTER = "thread_starter"
-    }
 }

@@ -46,6 +46,18 @@ interface HistoryRepository {
     /** How far the user has read each thread in the history, by thread ID, where that is known. */
     suspend fun readProgress(): Map<String, ReadProgress>
 
+    /**
+     * The threads in the history, by thread ID, each with the replies the user had seen when they last read it, or
+     * null where that isn't known.
+     */
+    suspend fun seenReplies(): Map<String, Int?>
+
+    /**
+     * Records a visit to thread [tid], in the background; [replies], when known, is how many replies the user has now
+     * seen.
+     */
+    fun saveVisit(tid: String, fid: String, title: String, uid: String, author: String, postTime: String, replies: Int?)
+
     /** Records the threads' reply counts, by thread ID, as a list just gave them, for the threads in the history. */
     fun saveReplies(replies: Map<String, Int>)
 
@@ -78,6 +90,12 @@ class DefaultHistoryRepository @Inject constructor(private val dao: HistoryDao) 
 
     override suspend fun readProgress(): Map<String, ReadProgress> =
         entries().mapNotNull { entry -> entry.progress?.let { entry.tid to it } }.toMap()
+
+    override suspend fun seenReplies(): Map<String, Int?> = withContext(Dispatchers.IO) { dao.seenReplies }
+
+    override fun saveVisit(tid: String, fid: String, title: String, uid: String, author: String, postTime: String, replies: Int?) {
+        dao.saveHistoryInBackground(tid, fid, title, uid, author, postTime, replies)
+    }
 
     override fun saveReplies(replies: Map<String, Int>) {
         dao.saveLatestRepliesInBackground(replies)
