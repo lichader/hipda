@@ -154,7 +154,7 @@ internal fun ConversationScreen(
     val count = messages.size + outgoing.size
     LaunchedEffect(count) { if (count > 0) listState.animateScrollToItem(count - 1) }
 
-    val hint = stringResource(R.string.txt_quick_hint) + " · " + author
+    val hint = stringResource(R.string.txt_quick_hint) + if (author.isEmpty()) "" else " · $author"
     // A message's text only: its box never draws a post's images.
     val input = rememberSmileyInput(viewModel.input, settings.postTextSize, viewModel::setInput) {
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
@@ -268,7 +268,8 @@ private fun TopBar(uid: String, author: String, avatars: AvatarSource?, actions:
         ) {
             Avatar(uid, author, 36.dp, avatars)
             Text(
-                author,
+                // Until a message names them, as a link opens the conversation with their ID only.
+                author.ifEmpty { "短消息" },
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
