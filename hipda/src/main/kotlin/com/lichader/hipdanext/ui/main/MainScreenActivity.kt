@@ -879,36 +879,24 @@ class MainScreenActivity : AppCompatActivity() {
 
     /** Results of posts sent from this screen, and deletions that change this forum's list. */
     private fun onPostEvent(event: PostEvent) {
-        val post = event.postResult
-        // A thread deleted from its page, beside the list or on its own screen: once, and only if the forum deleted it.
-        if (post != null && post.isDelete && post.fid == forumId && post.floor == 1 && event.status == Constants.STATUS_SUCCESS) {
-            postSender.events.take(event)
-            refreshThreads()
-        }
-        if (event.sessionId != sessionId) return
-        postSender.events.take(event)
-        when (event.status) {
-            Constants.STATUS_IN_PROGRESS -> showMessage("正在发表...")
-            Constants.STATUS_SUCCESS -> {
-                showMessage(event.message)
-                if (post != null) showThread(ThreadRequest(post.tid.orEmpty(), post.subject.orEmpty(), post.fid))
+        val result = PostResult.of(event, sessionId, forumId)
+        if (result.take) postSender.events.take(event)
+        if (result.threadDeleted) refreshThreads()
+        when (val own = result.own) {
+            null -> Unit
+            PostResult.Own.Sending -> showMessage("正在发表...")
+            is PostResult.Own.Posted -> {
+                showMessage(own.message)
+                own.thread?.let(::showThread)
                 threadList.refresh()
             }
-            else -> {
-                // The session had expired: the new thread goes on in the editor, with the login sheet over it.
-                val draft = event.draft
-                val unsentId = event.maybeSentId
-                when {
-                    event.sessionExpired && draft != null -> FragmentUtils.showNewPostActivity(this, draft.fid, sessionId, sessionExpired = true)
-                    // It may have gone out: the card asks before anything is sent again.
-                    unsentId != null -> {
-                        // 正在发表... is over, and would cover the card's buttons.
-                        snackbar.currentSnackbarData?.dismiss()
-                        unsent.show(unsentId, event.mode, event.maybeSentCause.orEmpty())
-                    }
-                    else -> showMessage(event.message)
-                }
+            is PostResult.Own.SessionExpired -> FragmentUtils.showNewPostActivity(this, own.fid, sessionId, sessionExpired = true)
+            is PostResult.Own.MaybeSent -> {
+                // 正在发表... is over, and would cover the card's buttons.
+                snackbar.currentSnackbarData?.dismiss()
+                unsent.show(own.id, own.mode, own.cause)
             }
+            is PostResult.Own.Failed -> showMessage(own.message)
         }
     }
 
