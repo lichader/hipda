@@ -22,6 +22,8 @@ internal data class MainScreenSaved(
     val searching: Boolean,
     val myPosts: MyPosts?,
     val allHistory: Boolean,
+    /** 草稿 is open from 我的. */
+    val draftsOpen: Boolean,
     /** The last search sent: its words, and whether in the full text and all forums; its results are not kept. */
     val searchQuery: SearchResults,
     val overScreen: Boolean,
@@ -42,6 +44,7 @@ internal data class MainScreenSaved(
         out.putBoolean(SEARCHING, searching)
         myPosts?.let { out.putString(MY_POSTS, it.name) }
         out.putBoolean(ALL_HISTORY, allHistory)
+        out.putBoolean(DRAFTS, draftsOpen)
         out.putString(SEARCH_QUERY, searchQuery.query)
         out.putBoolean(SEARCH_FULLTEXT, searchQuery.fullText)
         out.putBoolean(SEARCH_ALL_FORUMS, searchQuery.allForums)
@@ -72,6 +75,7 @@ internal data class MainScreenSaved(
             searching = state.getBoolean(SEARCHING),
             myPosts = state.getString(MY_POSTS)?.let(MyPosts::valueOf),
             allHistory = state.getBoolean(ALL_HISTORY),
+            draftsOpen = state.getBoolean(DRAFTS),
             searchQuery = SearchResults(
                 state.getString(SEARCH_QUERY).orEmpty(),
                 state.getBoolean(SEARCH_FULLTEXT),
@@ -102,6 +106,7 @@ internal data class MainScreenSaved(
         private const val SEARCHING = "searching"
         private const val MY_POSTS = "my_posts"
         private const val ALL_HISTORY = "all_history"
+        private const val DRAFTS = "drafts"
         private const val SEARCH_QUERY = "search_query"
         private const val SEARCH_FULLTEXT = "search_fulltext"
         private const val SEARCH_ALL_FORUMS = "search_all_forums"

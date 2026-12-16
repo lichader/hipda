@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,7 +35,6 @@ import com.lichader.hipdanext.forum.post.PostForm
 import com.lichader.hipdanext.forum.post.PostTarget
 import com.lichader.hipdanext.testing.joinBlocking
 import com.lichader.hipdanext.ui.PostActivity
-import com.lichader.hipdanext.ui.drafts.DraftsActivity
 import com.lichader.hipdanext.ui.main.MainScreenActivity
 import com.lichader.hipdanext.ui.post.PostTextBox
 import com.lichader.hipdanext.ui.thread.ThreadRequest
@@ -58,8 +60,9 @@ import org.robolectric.annotation.Config
 
 /**
  * 草稿 (TD-23), against a forum serving real pages: 我的, badged with the posts that did not go out or may not have,
- * opens it; it lists them and the drafts, and the forum hears of them only when the user taps 检查 or 重发, once a
- * tap. A draft opens where it goes on, and comes back after it is deleted with 撤销.
+ * opens it in its place; it lists them and the drafts, and the forum hears of them only when the user taps 检查 or
+ * 重发, once a tap. The search finds among them without the forum. A draft opens where it goes on, and comes back after
+ * it is deleted with 撤销.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp")
@@ -149,25 +152,58 @@ class DraftsPageTest {
         else -> null
     }
 
-    /** The drafts' page, with the posts read. */
-    private fun openDrafts() = ActivityScenario.launch(DraftsActivity::class.java).also { waitFor("没有发出 · 3") }
+    private val meTab get() = compose.onNode(hasText("我的") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+
+    /** The main screen, logged in, its forum's threads shown. */
+    private fun launchMain(): ActivityScenario<MainScreenActivity> {
+        // Logged in means the forum's auth cookie is held; the app's cookie store is held by its HTTP helper.
+        val store = SingletonEntryPoint.get().okHttpHelper().cookieStore
+        store.add(java.net.URI.create(server.url("/").toString()), java.net.HttpCookie("cdb_auth", "test").apply { path = "/" })
+        return ActivityScenario.launch(MainScreenActivity::class.java).also { waitFor("主题 3") }
+    }
+
+    /** The drafts' page, opened from 我的, with the posts read. */
+    private fun openDrafts() = launchMain().also {
+        meTab.performClick()
+        compose.onNodeWithText("草稿").performClick()
+        waitFor("没有发出 · 3")
+    }
+
+    /** The drafts' list, which scrolls. */
+    private val draftsList get() = compose.onNode(hasScrollToNodeAction())
 
     @Test
-    fun meBadgedWithThePostsNotSentOpensTheDraftsPage() {
-        // Logged in means the forum's auth cookie is held; the app's cookie store is held by its HTTP helper.
-        val helper = SingletonEntryPoint.get().okHttpHelper()
-        val store = helper.cookieStore
-        store.add(java.net.URI.create(server.url("/").toString()), java.net.HttpCookie("cdb_auth", "test").apply { path = "/" })
-        ActivityScenario.launch(MainScreenActivity::class.java).use { scenario ->
-            waitFor("主题 3")
-            val me = compose.onNode(hasText("我的") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-            compose.waitUntil(10_000) { me.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == "3 条没有发出" }
+    fun meBadgedWithThePostsNotSentOpensTheDraftsPageInItsPlace() {
+        launchMain().use { scenario ->
+            compose.waitUntil(10_000) { meTab.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) == "3 条没有发出" }
             // The badge tells of them: no notice at the bottom of the screen.
             assertEquals(0, compose.onAllNodesWithText("条帖子没有发出", substring = true).fetchSemanticsNodes().size)
-            me.performClick()
+            meTab.performClick()
             compose.onNodeWithText("3 条没有发出", substring = true).assertExists()
             compose.onNodeWithText("草稿").performClick()
-            assertEquals(DraftsActivity::class.java.name, started(scenario).component?.className)
+
+            waitFor("没有发出 · 3")
+            compose.onNodeWithText("在草稿中搜索").assertExists()
+            // 我的 stays selected, and Back goes back to it.
+            meTab.assertIsSelected()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor("3 条没有发出")
+            compose.onNodeWithText("在草稿中搜索").assertDoesNotExist()
+            scenario.onActivity { assertEquals(null, shadowOf(it).peekNextStartedActivity()) }
+            assertEquals(emptyList<String>(), postRequests.toList())
+        }
+    }
+
+    @Test
+    fun theSearchFindsAmongThePostsAndTheDraftsWithoutTheForum() {
+        openDrafts().use {
+            compose.onNode(hasSetTextAction()).performTextInput("没发出")
+            waitFor("没有发出 · 1")
+            compose.onNodeWithText("没发出的回复").assertExists()
+            compose.onNodeWithText("内容 4").assertDoesNotExist()
+
+            compose.onNode(hasSetTextAction()).performTextInput("的话")
+            waitFor("没有找到符合的草稿")
             assertEquals(emptyList<String>(), postRequests.toList())
         }
     }
@@ -240,7 +276,7 @@ class DraftsPageTest {
         openDrafts().use { scenario ->
             waitFor("草稿 · 2")
             // Below the posts not sent.
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("主题 5"))
+            draftsList.performScrollToNode(hasText("主题 5"))
             compose.onNodeWithText("主题 5").performClick()
             val thread = started(scenario)
             assertEquals(ThreadScreenActivity::class.java.name, thread.component?.className)
@@ -250,7 +286,7 @@ class DraftsPageTest {
                 listOf(thread.getStringExtra("tid"), thread.getStringExtra("pid"), thread.getStringExtra("draft")),
             )
 
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("新帖的主题"))
+            draftsList.performScrollToNode(hasText("新帖的主题"))
             compose.onNodeWithText("新帖的主题").performClick()
             val editor = started(scenario)
             assertEquals(PostActivity::class.java.name, editor.component?.className)

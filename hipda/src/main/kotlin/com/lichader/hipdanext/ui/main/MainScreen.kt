@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.max
 import com.lichader.hipdanext.R
+import com.lichader.hipdanext.ui.drafts.DraftsList
 import kotlinx.coroutines.launch
 
 /**
@@ -66,7 +67,7 @@ fun MainScreen(
     val pageStates = rememberSaveableStateHolder()
     val scrollToTop = remember { ScrollToTopRequests() }
     // What the page is filtered by; it starts empty each time a page opens.
-    var query by rememberSaveable(state.page, state.myPosts, state.allHistory) { mutableStateOf("") }
+    var query by rememberSaveable(state.page, state.myPosts, state.allHistory, state.draftsOpen) { mutableStateOf("") }
     // The search being written, and its choices, from the last one sent each time the search opens.
     var searchText by rememberSaveable(state.searching) { mutableStateOf(state.search.query) }
     var fullText by rememberSaveable(state.searching) { mutableStateOf(state.search.fullText) }
@@ -124,6 +125,9 @@ fun MainScreen(
                                     state.allHistory -> SearchAppBar(state, openDrawer, onAction) {
                                         SearchField(query, { query = it }, "在浏览记录中搜索")
                                     }
+                                    state.draftsOpen -> SearchAppBar(state, openDrawer, onAction) {
+                                        SearchField(query, { query = it }, "在草稿中搜索")
+                                    }
                                     state.page == Destination.Favorites -> SearchAppBar(state, openDrawer, onAction) {
                                         SearchField(query, { query = it }, "在收藏中搜索")
                                     }
@@ -143,8 +147,8 @@ fun MainScreen(
                                 }
                             },
                             bottomBar = {
-                                // 我的帖子 and 全部浏览记录 are 我的's: its button stays selected, and brings 我的 back.
-                                val subPage = state.myPosts != null || state.allHistory
+                                // 我的帖子, 全部浏览记录 and 草稿 are 我的's: its button stays selected, and brings 我的 back.
+                                val subPage = state.myPosts != null || state.allHistory || state.draftsOpen
                                 FloatingNavigationBar(state.page, state.unreadMessages, state.drafts.unsent) { destination ->
                                     // The current page's button scrolls its list to the top, or refreshes it if it is
                                     // there; another page's opens it where it was left.
@@ -158,7 +162,7 @@ fun MainScreen(
                             floatingActionButton = {
                                 // Each page's own action: 发帖 on 论坛, 写短消息 on 消息.
                                 val primary = when {
-                                    state.searching || state.myPosts != null || state.allHistory -> null
+                                    state.searching || state.myPosts != null || state.allHistory || state.draftsOpen -> null
                                     state.page == Destination.Forums -> "发帖" to MainAction.NewThread
                                     state.page == Destination.Messages -> "写短消息" to MainAction.NewMessage
                                     else -> null
@@ -180,6 +184,7 @@ fun MainScreen(
                             val pageKey = when {
                                 state.searching -> "Search"
                                 state.allHistory -> "AllHistory"
+                                state.draftsOpen -> "Drafts"
                                 else -> state.myPosts?.name ?: state.page.name
                             }
                             pageStates.SaveableStateProvider(pageKey) {
@@ -221,6 +226,7 @@ fun MainScreen(
                                         onLoadMore = { onAction(MainAction.LoadMoreNewPosts) },
                                     )
                                     state.allHistory -> HistoryList(state, query, padding, onAction)
+                                    state.draftsOpen -> DraftsList(state.draftsPage, query, padding) { onAction(MainAction.InDrafts(it)) }
                                     state.page == Destination.Me -> MePage(state, padding, onAction)
                                     state.page == Destination.Favorites -> SavedList(state, query, padding, onAction)
                                     state.page == Destination.Messages -> MessagesList(state, query, padding, onAction)

@@ -2,30 +2,21 @@ package com.lichader.hipdanext.ui.drafts
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +34,11 @@ import com.lichader.hipdanext.async.PostHelper
 import com.lichader.hipdanext.db.Draft
 import com.lichader.hipdanext.db.OutboxEntry
 import com.lichader.hipdanext.db.OutboxState
+import com.lichader.hipdanext.ui.main.PageList
+import com.lichader.hipdanext.ui.main.RefreshFrame
 import com.lichader.hipdanext.ui.main.Tag
+import com.lichader.hipdanext.ui.main.emptyItem
+import com.lichader.hipdanext.ui.main.headingItem
 import com.lichader.hipdanext.ui.main.segment
 import com.lichader.hipdanext.utils.HiUtils
 import java.text.SimpleDateFormat
@@ -54,8 +48,6 @@ import java.util.Locale
 
 /** What the drafts' page asks for. */
 sealed interface DraftsAction {
-    data object Close : DraftsAction
-
     /** Goes on with [draft]: in its thread, or for a new thread in the editor. */
     data class Open(val draft: Draft) : DraftsAction
     data class Delete(val draft: Draft) : DraftsAction
@@ -67,87 +59,75 @@ sealed interface DraftsAction {
     data class DeleteUnsent(val id: Long) : DraftsAction
 }
 
-private val ContentWidth = 600.dp
+/**
+ * The posts not sent and the drafts whose subject, thread title, forum, words or the author of the floor they answer
+ * has [query] in it; all of them for a blank query.
+ */
+internal fun filterDrafts(state: DraftsViewModel.UiState, query: String): DraftsViewModel.UiState {
+    val text = query.trim()
+    if (text.isEmpty()) return state
+    fun Draft.matches() = listOfNotNull(subject, threadTitle, forum(this), words(content), floorAuthor).any { it.contains(text, ignoreCase = true) }
+    return state.copy(unsent = state.unsent.filter { it.draft.matches() }, drafts = state.drafts.filter { it.matches() })
+}
 
 /**
- * 草稿: the posts that did not go out or may not have, with 删除, 编辑, 重发 and for those that may have gone 检查, then
- * the drafts, each with what it is, where it goes, its start and when it was last changed. A draft opens where it
- * goes on; the bin beside it deletes it. Nothing here asks the forum anything until 检查 or 重发 is tapped.
+ * 草稿, a page of 我的 in the list's place: the posts that did not go out or may not have, with 删除, 编辑, 重发 and
+ * for those that may have gone 检查, then the drafts, each with what it is, where it goes, its start and when it was
+ * last changed; only those [query] finds, each section counting them. A draft opens where it goes on; the bin beside
+ * it deletes it. Nothing here asks the forum anything until 检查 or 重发 is tapped.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DraftsScreen(
+internal fun DraftsList(
     state: DraftsViewModel.UiState,
-    snackbar: SnackbarHostState,
+    query: String,
+    contentPadding: PaddingValues,
     /** Now, for the drafts' times. */
     now: Long = System.currentTimeMillis(),
     onAction: (DraftsAction) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val listState = rememberLazyListState()
     var resending by remember { mutableStateOf<OutboxEntry?>(null) }
     var deleting by remember { mutableStateOf<OutboxEntry?>(null) }
-    Scaffold(
-        containerColor = colors.surfaceContainer,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text("草稿") },
-                navigationIcon = {
-                    IconButton(onClick = { onAction(DraftsAction.Close) }) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "返回")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainer),
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), Alignment.TopCenter) {
-            LazyColumn(
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                modifier = Modifier.widthIn(max = ContentWidth).fillMaxWidth(),
-            ) {
-                if (!state.loaded) return@LazyColumn
-                if (state.unsent.isEmpty() && state.drafts.isEmpty()) {
-                    item(key = "empty") {
-                        Text(
-                            "没有草稿",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 8.dp),
-                            textAlign = TextAlign.Center,
+    val shown = remember(state, query) { filterDrafts(state, query) }
+    // Nothing to refresh: the drafts are on the device.
+    RefreshFrame(loading = false, contentPadding, onRefresh = null) {
+        PageList(listState, contentPadding.calculateBottomPadding()) {
+            headingItem("草稿")
+            // Until the drafts are read, which takes no time to speak of, nothing shows.
+            if (!state.loaded) return@PageList
+            if (shown.unsent.isEmpty() && shown.drafts.isEmpty()) {
+                emptyItem(if (state.unsent.isEmpty() && state.drafts.isEmpty()) "没有草稿" else "没有找到符合的草稿")
+            }
+            if (shown.unsent.isNotEmpty()) {
+                segment("没有发出 · ${shown.unsent.size}", shown.unsent, key = { "unsent-${it.id}" }, row = { entry, shape, modifier ->
+                    Surface(shape = shape, color = colors.surfaceContainerLowest, modifier = modifier.fillMaxWidth()) {
+                        UnsentRow(
+                            entry,
+                            checking = entry.id in state.checking,
+                            onCheck = { onAction(DraftsAction.Check(entry.id)) },
+                            onResend = { resending = entry },
+                            onEdit = { onAction(DraftsAction.Edit(entry.id)) },
+                            onDelete = { deleting = entry },
                         )
                     }
-                }
-                if (state.unsent.isNotEmpty()) {
-                    segment("没有发出 · ${state.unsent.size}", state.unsent, key = { "unsent-${it.id}" }, row = { entry, shape, modifier ->
-                        Surface(shape = shape, color = colors.surfaceContainerLowest, modifier = modifier.fillMaxWidth()) {
-                            UnsentRow(
-                                entry,
-                                checking = entry.id in state.checking,
-                                onCheck = { onAction(DraftsAction.Check(entry.id)) },
-                                onResend = { resending = entry },
-                                onEdit = { onAction(DraftsAction.Edit(entry.id)) },
-                                onDelete = { deleting = entry },
-                            )
-                        }
-                    })
-                }
-                if (state.drafts.isNotEmpty()) {
-                    if (state.unsent.isNotEmpty()) item(key = "gap") { Spacer(Modifier.size(8.dp)) }
-                    segment("草稿 · ${state.drafts.size}", state.drafts, key = { "draft-${it.key}" }, row = { draft, shape, modifier ->
-                        Surface(shape = shape, color = colors.surfaceContainerLowest, modifier = modifier.fillMaxWidth()) {
-                            DraftRow(draft, now, onOpen = { onAction(DraftsAction.Open(draft)) }, onDelete = { onAction(DraftsAction.Delete(draft)) })
-                        }
-                    })
-                }
-                item(key = "note") {
-                    Text(
-                        "草稿只存在这台手机上，跟着当前账号。30 天没有改动会自动删除。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp),
-                    )
-                }
+                })
+            }
+            if (shown.drafts.isNotEmpty()) {
+                if (shown.unsent.isNotEmpty()) item(key = "gap") { Spacer(Modifier.size(8.dp)) }
+                segment("草稿 · ${shown.drafts.size}", shown.drafts, key = { "draft-${it.key}" }, row = { draft, shape, modifier ->
+                    Surface(shape = shape, color = colors.surfaceContainerLowest, modifier = modifier.fillMaxWidth()) {
+                        DraftRow(draft, now, onOpen = { onAction(DraftsAction.Open(draft)) }, onDelete = { onAction(DraftsAction.Delete(draft)) })
+                    }
+                })
+            }
+            item(key = "note") {
+                Text(
+                    "草稿只存在这台手机上，跟着当前账号。30 天没有改动会自动删除。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp),
+                )
             }
         }
     }
@@ -317,7 +297,10 @@ private val Tags = Regex("""\[/?[a-zA-Z]+(=[^\]]*)?]""")
 private val Smileys = Regex("""\{:[^}]*:\}""")
 
 /** The words of [content], without quotes, images, smileys and tags. */
-internal fun preview(content: String): String = content
+internal fun preview(content: String): String = words(content).ifEmpty { "（没有文字）" }
+
+/** The words of [content], without quotes, images, smileys and tags; empty if it has none. */
+private fun words(content: String): String = content
     .replace(Quotes, "")
     .replace(Images, "")
     .replace(Tags, "")
@@ -326,7 +309,6 @@ internal fun preview(content: String): String = content
     .map(String::trim)
     .filter(String::isNotEmpty)
     .joinToString("\n")
-    .ifEmpty { "（没有文字）" }
 
 /** When a draft was last changed: 刚刚, 10 分钟前, 今天 or 昨天 with the time, or the day. */
 internal fun time(time: Long, now: Long): String {
