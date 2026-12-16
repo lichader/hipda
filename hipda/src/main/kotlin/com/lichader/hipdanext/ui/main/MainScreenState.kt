@@ -16,6 +16,7 @@ import com.lichader.hipdanext.data.history.HistoryEntry
 import com.lichader.hipdanext.data.history.ReadProgress
 import com.lichader.hipdanext.forum.threads.ThreadSummary
 import com.lichader.hipdanext.forum.threads.ThreadType
+import com.lichader.hipdanext.ui.drafts.DraftsViewModel
 
 /** A forum the user follows, as the drawer lists it. */
 data class ForumEntry(val fid: Int, val name: String)
@@ -118,6 +119,10 @@ data class MainScreenState(
     val myReplies: PostsList = PostsList(),
     /** 草稿's counts, on 我的; the posts that did not go out also badge its button in the bar. */
     val drafts: DraftCounts = DraftCounts(),
+    /** 草稿 is open from 我的, in the page's place. */
+    val draftsOpen: Boolean = false,
+    /** 草稿. */
+    val draftsPage: DraftsViewModel.UiState = DraftsViewModel.UiState(),
 )
 
 /**

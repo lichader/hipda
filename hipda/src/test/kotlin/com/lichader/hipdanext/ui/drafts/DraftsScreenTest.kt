@@ -1,13 +1,12 @@
 package com.lichader.hipdanext.ui.drafts
 
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,7 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** 草稿 as it shows: its sections and counts, what each row says of its post, and what a tap asks for. */
+/** 草稿 as it shows: its sections and counts, what each row says of its post, what a tap asks for, and its search. */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h2000dp")
 class DraftsScreenTest {
@@ -68,8 +67,8 @@ class DraftsScreenTest {
     private fun unsent(id: Long, state: OutboxState, draft: Draft) =
         OutboxEntry(id, draft, PostTarget.Reply(draft.tid.orEmpty()), PostForm("f", draft.content), state, null, now)
 
-    private fun show(state: DraftsViewModel.UiState) {
-        compose.setContent { HiPdaTheme { DraftsScreen(state, SnackbarHostState(), now) { actions += it } } }
+    private fun show(state: DraftsViewModel.UiState, query: String = "") {
+        compose.setContent { HiPdaTheme { DraftsList(state, query, PaddingValues(), now) { actions += it } } }
     }
 
     @Test
@@ -160,9 +159,41 @@ class DraftsScreenTest {
     @Test
     fun withNothingItSaysSo() {
         show(DraftsViewModel.UiState(loaded = true))
+        compose.onNodeWithText("草稿").assertExists()
         compose.onNodeWithText("没有草稿").assertExists()
         compose.onNodeWithText("没有发出", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("返回").performClick()
-        assertEquals(listOf<DraftsAction>(DraftsAction.Close), actions)
+    }
+
+    @Test
+    fun theSearchKeepsWhatItFindsInBothSectionsAndCountsThem() {
+        show(
+            DraftsViewModel.UiState(
+                unsent = listOf(unsent(1, OutboxState.FAILED, newThread), unsent(2, OutboxState.UNKNOWN, edit)),
+                drafts = listOf(replyToFloor, replyToThread, newThread, edit),
+                loaded = true,
+            ),
+            query = "周末",
+        )
+        compose.onNodeWithText("没有发出 · 1").assertExists()
+        compose.onNodeWithText("草稿 · 2").assertExists()
+        compose.onAllNodesWithText("周末聚餐去哪儿？大家投个票").assertCountEquals(2)
+        compose.onNodeWithText("周末去哪儿骑车？求推荐路线").assertExists()
+        compose.onNodeWithText("老笔记本装 Linux 的一些坑").assertDoesNotExist()
+        compose.onNodeWithText("换了 iPhone 一个月，说说感受").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSearchLooksInTheForumTheWordsAndTheFloorsAuthorAndSaysWhenNothingMatches() {
+        val state = DraftsViewModel.UiState(drafts = listOf(replyToFloor, replyToThread, newThread, edit), loaded = true)
+        val found = { query: String -> filterDrafts(state, query).drafts }
+        assertEquals(listOf(edit), found("geek talks"))
+        assertEquals(listOf(replyToThread), found("绿道"))
+        assertEquals(listOf(replyToFloor), found("骑行老张"))
+        assertEquals("not the quote, the image or the tags", emptyList<Draft>(), found("别人的话") + found("attachimg"))
+        assertEquals("a blank search keeps everything", state, filterDrafts(state, "  "))
+
+        show(state, query = "没有这个词")
+        compose.onNodeWithText("没有找到符合的草稿").assertExists()
+        compose.onNodeWithText("草稿 ·", substring = true).assertDoesNotExist()
     }
 }

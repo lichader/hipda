@@ -29,6 +29,7 @@ class MainScreenSavedTest {
             searching = true,
             myPosts = MyPosts.Replies,
             allHistory = true,
+            draftsOpen = true,
             searchQuery = SearchResults("路由器", fullText = true, allForums = true, fromLink = true),
             overScreen = true,
             smsDialog = SmsDialog("user_2", "你好"),
@@ -41,7 +42,7 @@ class MainScreenSavedTest {
     @Test
     fun whatIsNotOpenStaysClosed() {
         val saved = MainScreenSaved(
-            "session-1", false, 2, "", Destination.Forums, SavedThreads.FAVORITES, MessageList.Sms, false, null, false,
+            "session-1", false, 2, "", Destination.Forums, SavedThreads.FAVORITES, MessageList.Sms, false, null, false, false,
             SearchResults(), false, null, null,
         )
 
@@ -56,7 +57,7 @@ class MainScreenSavedTest {
     @Test
     fun onlyWhatWasTypedIsKeptOfAMessageAndAThread() {
         val saved = MainScreenSaved(
-            "session-1", false, 2, "", Destination.Messages, SavedThreads.FAVORITES, MessageList.Sms, false, null, false,
+            "session-1", false, 2, "", Destination.Messages, SavedThreads.FAVORITES, MessageList.Sms, false, null, false, false,
             SearchResults(), false,
             smsDialog = SmsDialog("user_2", "你好", sending = true),
             openThread = ThreadRequest("3000001", "帖子", 2, "200002", page = 3, pid = "9"),

@@ -5,6 +5,7 @@ import com.lichader.hipdanext.forum.lists.ListItem as Message
 import com.lichader.hipdanext.forum.lists.ListItem as SavedThread
 import com.lichader.hipdanext.forum.lists.SavedThreads
 import com.lichader.hipdanext.forum.threads.ThreadSummary
+import com.lichader.hipdanext.ui.drafts.DraftsAction
 
 /** What the user asked the main screen to do. */
 sealed interface MainAction {
@@ -70,8 +71,10 @@ sealed interface MainAction {
     data object MyReplies : MainAction
     /** 全部浏览记录, from 我的. */
     data object AllHistory : MainAction
-    /** 草稿: the drafts' page, with the posts that did not go out. */
+    /** 草稿, from 我的: the drafts' page, with the posts that did not go out. */
     data object Drafts : MainAction
+    /** What the user asked of 草稿. */
+    data class InDrafts(val action: DraftsAction) : MainAction
     data object Blacklist : MainAction
     data object Settings : MainAction
     /** Open the login sheet. */

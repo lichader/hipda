@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.bumptech.glide.Glide
 import com.lichader.hipdanext.R
 import com.lichader.hipdanext.async.NetworkReady
+import com.lichader.hipdanext.async.PostHelper
 import com.lichader.hipdanext.async.PostSender
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.bean.SearchBean
@@ -43,6 +45,7 @@ import com.lichader.hipdanext.data.history.HistoryEntry
 import com.lichader.hipdanext.data.lists.SimpleListType
 import com.lichader.hipdanext.data.messages.ConversationsChanged
 import com.lichader.hipdanext.data.thread.ThreadUpdates
+import com.lichader.hipdanext.db.Draft
 import com.lichader.hipdanext.forum.HiPdaEndpoints
 import com.lichader.hipdanext.forum.lists.ListItem as Message
 import com.lichader.hipdanext.forum.lists.ListItem as SavedThread
@@ -59,7 +62,8 @@ import com.lichader.hipdanext.ui.SettingActivity
 import com.lichader.hipdanext.ui.SimpleListViewModel
 import com.lichader.hipdanext.ui.SmsOutcome
 import com.lichader.hipdanext.ui.ThreadListViewModel
-import com.lichader.hipdanext.ui.drafts.DraftsActivity
+import com.lichader.hipdanext.ui.drafts.DraftsAction
+import com.lichader.hipdanext.ui.drafts.DraftsViewModel
 import com.lichader.hipdanext.ui.feedback.CrashQuestionDialog
 import com.lichader.hipdanext.ui.feedback.FeedbackViewModel
 import com.lichader.hipdanext.ui.theme.HiPdaTheme
@@ -126,6 +130,7 @@ class MainScreenActivity : AppCompatActivity() {
     private val favorites: FavoritesViewModel by viewModels()
     private val chores: ChoresViewModel by viewModels()
     private val outbox: OutboxViewModel by viewModels()
+    private val draftsPage: DraftsViewModel by viewModels()
     private val unsent: UnsentPostViewModel by viewModels()
     /** 导入设置文件, from the login sheet. */
     private val transfer: SettingsTransferViewModel by viewModels()
@@ -163,6 +168,8 @@ class MainScreenActivity : AppCompatActivity() {
     private var myPosts by mutableStateOf<MyPosts?>(null)
     /** 全部浏览记录 is open, in the page's place. */
     private var allHistory by mutableStateOf(false)
+    /** 草稿 is open, in the page's place. */
+    private var draftsOpen by mutableStateOf(false)
     /** 论坛's search is open. */
     private var searching by mutableStateOf(false)
     /** The last search sent: its words, and whether in the full text and all forums. */
@@ -205,6 +212,8 @@ class MainScreenActivity : AppCompatActivity() {
         myPosts = saved?.myPosts
         myPosts?.let { showMyPosts(it, load) }
         allHistory = saved?.allHistory == true
+        draftsOpen = saved?.draftsOpen == true
+        if (draftsOpen) draftsPage.refresh()
         smsDialog = saved?.smsDialog
         searching = saved?.searching == true
         searchQuery = saved?.searchQuery ?: SearchResults()
@@ -233,6 +242,7 @@ class MainScreenActivity : AppCompatActivity() {
             val myThreadItems by myThreads.state.collectAsStateWithLifecycle()
             val myReplyItems by myReplies.state.collectAsStateWithLifecycle()
             val draftCounts by outbox.counts.collectAsStateWithLifecycle()
+            val draftItems by draftsPage.state.collectAsStateWithLifecycle()
             val transferState by transfer.state.collectAsStateWithLifecycle()
             val smsInFlight by smsSending.sending.collectAsStateWithLifecycle()
             val marks by readMarks.marks.collectAsStateWithLifecycle()
@@ -291,6 +301,8 @@ class MainScreenActivity : AppCompatActivity() {
                 myThreads = PostsList(myThreadItems.items, myThreadItems.loading, myThreadItems.complete),
                 myReplies = PostsList(myReplyItems.items, myReplyItems.loading, myReplyItems.complete),
                 drafts = draftCounts,
+                draftsOpen = draftsOpen,
+                draftsPage = draftItems,
             )
             HiPdaTheme(black = appearance.black, wallpaperColors = appearance.wallpaperColors) {
                 val layout = currentWindowLayout()
@@ -302,6 +314,7 @@ class MainScreenActivity : AppCompatActivity() {
                 BackHandler(enabled = searching) { searching = false }
                 BackHandler(enabled = myPosts != null) { myPosts = null }
                 BackHandler(enabled = allHistory) { allHistory = false }
+                BackHandler(enabled = draftsOpen) { draftsOpen = false }
                 if (overScreen) {
                     // Back returns to the screen the link was on, from any page.
                     BackHandler { finish() }
@@ -386,6 +399,7 @@ class MainScreenActivity : AppCompatActivity() {
                 launch { transfer.events.collect(::onTransferEvent) }
                 launch { postSender.events.events.collect(::onPostEvent) }
                 launch { unsent.events.collect(::onUnsentEvent) }
+                launch { draftsPage.events.collect(::onDraftsEvent) }
                 launch {
                     threadUpdates.events.collect { event ->
                         val tid = event.tid
@@ -436,12 +450,14 @@ class MainScreenActivity : AppCompatActivity() {
             FragmentArgs.Search -> {
                 myPosts = null
                 allHistory = false
+                draftsOpen = false
                 onAction(MainAction.Search)
             }
             // As if typed, in all forums.
             is FragmentArgs.SearchFor -> {
                 myPosts = null
                 allHistory = false
+                draftsOpen = false
                 onAction(MainAction.Search)
                 search(link.query, link.fullText, allForums = true, fromLink = true)
             }
@@ -491,7 +507,7 @@ class MainScreenActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         MainScreenSaved(
-            sessionId, loggedOut, forumId, threadList.choice.value.typeId, page, savedList, messageList, searching, myPosts, allHistory,
+            sessionId, loggedOut, forumId, threadList.choice.value.typeId, page, savedList, messageList, searching, myPosts, allHistory, draftsOpen,
             searchQuery, overScreen, smsDialog, openThread,
         ).writeTo(outState)
     }
@@ -571,6 +587,7 @@ class MainScreenActivity : AppCompatActivity() {
                 searching = false
                 myPosts = null
                 allHistory = false
+                draftsOpen = false
                 savedMenu = null
                 page = action.destination
                 when (action.destination) {
@@ -587,7 +604,18 @@ class MainScreenActivity : AppCompatActivity() {
             }
             MainAction.MyThreads -> showMyPosts(MyPosts.Threads)
             MainAction.MyReplies -> showMyPosts(MyPosts.Replies)
-            MainAction.Drafts -> startActivity(Intent(this, DraftsActivity::class.java))
+            MainAction.Drafts -> {
+                draftsOpen = true
+                draftsPage.refresh()
+            }
+            is MainAction.InDrafts -> when (val drafts = action.action) {
+                is DraftsAction.Open -> draftsPage.open(drafts.draft)
+                is DraftsAction.Delete -> draftsPage.delete(drafts.draft.key)
+                is DraftsAction.Check -> draftsPage.check(drafts.id)
+                is DraftsAction.Resend -> draftsPage.resend(drafts.id)
+                is DraftsAction.Edit -> draftsPage.edit(drafts.id)
+                is DraftsAction.DeleteUnsent -> draftsPage.deleteUnsent(drafts.id)
+            }
             MainAction.Blacklist -> startActivity(Intent(this, BlacklistActivity::class.java))
             MainAction.Settings -> startActivity(Intent(this, SettingActivity::class.java))
             MainAction.Login -> login.openLastAccount()
@@ -643,6 +671,7 @@ class MainScreenActivity : AppCompatActivity() {
         searching = false
         myPosts = null
         allHistory = false
+        draftsOpen = false
         savedMenu = null
         page = Destination.Forums
         if (fid == forumId) return
@@ -751,6 +780,7 @@ class MainScreenActivity : AppCompatActivity() {
         searching = false
         myPosts = null
         allHistory = false
+        draftsOpen = false
         page = Destination.Messages
         messageList = list
         messages.init(list.type)
@@ -882,6 +912,8 @@ class MainScreenActivity : AppCompatActivity() {
         val result = PostResult.of(event, sessionId, forumId)
         if (result.take) postSender.events.take(event)
         if (result.threadDeleted) refreshThreads()
+        // A post sent from here, such as a new thread from 草稿, takes its draft or leaves it in the outbox.
+        if (result.own != null && result.own != PostResult.Own.Sending) outbox.refresh()
         when (val own = result.own) {
             null -> Unit
             PostResult.Own.Sending -> showMessage("正在发表...")
@@ -898,6 +930,40 @@ class MainScreenActivity : AppCompatActivity() {
             }
             is PostResult.Own.Failed -> showMessage(own.message)
         }
+    }
+
+    private fun onDraftsEvent(event: DraftsViewModel.Event) {
+        when (event) {
+            is DraftsViewModel.Event.Message -> showMessage(event.text)
+            is DraftsViewModel.Event.Open -> openDraft(event.draft)
+            is DraftsViewModel.Event.Deleted -> lifecycleScope.launch {
+                if (snackbar.showSnackbar("已删除 1 条草稿", actionLabel = "撤销") == SnackbarResult.ActionPerformed) {
+                    draftsPage.undo(event.draft)
+                }
+            }
+        }
+    }
+
+    /**
+     * Goes on with [draft] from 草稿: a new thread in the editor; a reply or an edit on its thread's screen, opened at
+     * the post it is about or at the page it was written on, as opening the thread anywhere else would load it.
+     */
+    private fun openDraft(draft: Draft) {
+        if (draft.mode == PostHelper.MODE_NEW_THREAD) return FragmentUtils.showNewPostActivity(this, draft.fid, sessionId)
+        val pid = draft.pid?.takeIf { draft.mode != PostHelper.MODE_REPLY_THREAD && draft.mode != PostHelper.MODE_QUICK_REPLY }
+        startActivity(
+            ThreadScreenActivity.intent(
+                this,
+                ThreadRequest(
+                    tid = draft.tid.orEmpty(),
+                    title = draft.threadTitle.orEmpty(),
+                    fid = draft.fid,
+                    page = draft.page.coerceAtLeast(1),
+                    pid = pid,
+                    draft = draft.key,
+                ),
+            ),
+        )
     }
 
     /** 重发 settled a new thread that may not have gone out: it says how, and the list shows it. */
