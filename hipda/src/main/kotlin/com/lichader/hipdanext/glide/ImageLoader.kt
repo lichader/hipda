@@ -12,7 +12,6 @@ import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
-import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.cache.ImageContainer
 import com.lichader.hipdanext.cache.ImageInfo
 import com.lichader.hipdanext.utils.Logger
@@ -29,7 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.ExecutionException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,7 +39,6 @@ import javax.inject.Singleton
 @Singleton
 class ImageLoader @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val settings: HiSettingsHelper,
 ) {
 
     // Shares the IO threads instead of keeping five of its own; still up to five downloads at a time, the others wait.
@@ -98,9 +95,7 @@ class ImageLoader @Inject constructor(
                             failed = true
                             Logger.e(e)
                             imageInfo.setStatus(ImageInfo.FAIL)
-                            val message = "url : " + url + "\n\nmessage : " + (e?.message ?: "NULL")
-                            imageInfo.setMessage(message)
-                            ImageEvents.send(GlideImageEvent(url, -1, ImageInfo.FAIL, message))
+                            ImageEvents.send(GlideImageEvent(url, -1, ImageInfo.FAIL))
                         }
                         return false
                     }
@@ -117,11 +112,7 @@ class ImageLoader @Inject constructor(
             if (networkFetch && !failed) {
                 Logger.e(e)
                 imageInfo.setStatus(ImageInfo.FAIL)
-                var message = ""
-                if (settings.isErrorReportMode) {
-                    message = "url : $url\n\nmessage : " + if (e is ExecutionException && e.cause != null) e.cause!!.message else e.message
-                }
-                ImageEvents.send(GlideImageEvent(url, -1, ImageInfo.FAIL, message))
+                ImageEvents.send(GlideImageEvent(url, -1, ImageInfo.FAIL))
             }
         }
     }
