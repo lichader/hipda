@@ -2,7 +2,7 @@ package com.lichader.hipdanext.forum
 
 class TestForumConfig(
     override var forumServer: String = "https://forum.invalid",
-    override var userAgent: String = "hipda-next test",
+    override val userAgent: String = "hipda-next test",
     override var sessionKey: String? = "session-1",
 ) : ForumConfig
 

@@ -92,8 +92,8 @@ class MainScreenTest {
 
     private fun thread(tid: String, title: String = "帖子 $tid", sticky: Boolean = false, isNew: Boolean = false) = ThreadSummary(
         tid = tid, title = title, titleColor = null, type = null, isNew = isNew, sticky = sticky, poll = false,
-        author = "骑行老张", authorId = "100001", timeCreate = "2020-1-2 09:41", timeUpdate = null,
-        replyCount = "23", viewCount = "1200", lastPost = "", withPictures = false, maxPage = 1,
+        author = "骑行老张", authorId = "100001", timeCreate = "2020-1-2 09:41",
+        replyCount = "23", viewCount = "1200", withPictures = false,
     )
 
     private fun state(

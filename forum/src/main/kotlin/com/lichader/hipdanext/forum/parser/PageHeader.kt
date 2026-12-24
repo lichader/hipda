@@ -12,7 +12,7 @@ data class PageHeader(
     val noticeCount: Int,
 )
 
-/** Same rules as the old `HiParserThreadList` (account) and `NotiHelper.fetchNotification` (notices). */
+/** The account from the header's single user link, and the notices from the prompt menu's counts. */
 internal fun pageHeader(doc: Document): PageHeader {
     val links = doc.select("#umenu cite a")
     val link = links.singleOrNull()

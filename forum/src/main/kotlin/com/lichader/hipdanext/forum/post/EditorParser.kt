@@ -5,7 +5,7 @@ import com.lichader.hipdanext.forum.parser.Pages
 import com.lichader.hipdanext.forum.parser.between
 import org.jsoup.nodes.Document
 
-/** Reads the forum's post editor (`post.php`), following the old `PrePostAsyncTask`. */
+/** Reads the forum's post editor (`post.php`). */
 internal object EditorParser {
 
     /**

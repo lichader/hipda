@@ -1,5 +1,6 @@
 package com.lichader.hipdanext.forum
 
+import com.lichader.hipdanext.forum.http.ForumCharsets
 import com.lichader.hipdanext.forum.post.EditorKind
 import com.lichader.hipdanext.forum.post.PostTarget
 import java.net.URLEncoder
@@ -65,8 +66,8 @@ class HiPdaEndpoints(private val config: ForumConfig) {
      */
     fun search(text: String, author: String, forumId: String, fullText: Boolean, page: Int): String {
         var url = baseUrl + "search.php?srchtype=" + (if (fullText) "fulltext" else "title") +
-            "&srchtxt=" + URLEncoder.encode(text, "GBK") +
-            "&searchsubmit=true&st=on&srchuname=" + URLEncoder.encode(author, "GBK") +
+            "&srchtxt=" + URLEncoder.encode(text, ForumCharsets.FORUM.name()) +
+            "&searchsubmit=true&st=on&srchuname=" + URLEncoder.encode(author, ForumCharsets.FORUM.name()) +
             "&srchfilter=all&srchfrom=0&before=&orderby=lastpost&ascdesc=desc&srchfid%5B0%5D=" + forumId
         if (page > 1) url += "&page=" + page
         return url

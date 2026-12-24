@@ -5,14 +5,13 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 /**
- * Parsers for the simple lists, with the same rules as the old `HiParser`. A page without its
- * list has no items, as before; the app shows it as empty.
+ * Parsers for the simple lists. A page without its list has no items; the app shows it as empty.
  */
 internal object ListParsers {
 
     class Parsed(val items: List<ListItem>, val maxPage: Int = 1, val searchId: String? = null)
 
-    private const val NEW_PM_IMAGE = "images/default/notice_newpm.gif"
+    const val NEW_PM_IMAGE = "images/default/notice_newpm.gif"
 
     /** The highest page number among the page links (Discuz marks the current page with strong). */
     private fun maxPage(doc: Document, pages: String): Int =
@@ -85,7 +84,6 @@ internal object ListParsers {
                 author = name.text(),
                 time = cite.ownText(),
                 isNew = cite.isNewNotice(),
-                avatar = li.selectFirst("a.avatar")?.selectFirst("img")?.attr("src")?.let { Avatar.Url(it) },
             )
         })
     }
@@ -123,7 +121,6 @@ internal object ListParsers {
         title = "系统信息",
         info = root.text(),
         isNew = root.isNewNotice(),
-        avatar = Avatar.System,
     )
 
     private fun threadNotice(root: Element): ListItem? {

@@ -5,7 +5,7 @@ import com.lichader.hipdanext.forum.parser.Pages
 import com.lichader.hipdanext.forum.parser.between
 import org.jsoup.nodes.Document
 
-/** Parses a user's profile page (`space.php?uid=`). Same rules as the app's old `HiParser.parseUserInfo`. */
+/** Parses a user's profile page (`space.php?uid=`). */
 internal object UserProfileParser {
 
     /** How many titled blocks the profile shows: the user group and the credits. */
@@ -22,7 +22,6 @@ internal object UserProfileParser {
 
         val username = title.selectFirst("h1")?.text()?.trim().orEmpty()
         val online = title.selectFirst("img")?.attr("src")?.contains("online") == true
-        val uid = title.selectFirst("ul li")?.text()?.between("(UID:", ")")?.trim().orEmpty()
         val avatarUrl = doc.selectFirst("div.side div.profile_side div.avatar img")?.attr("src")
             ?.takeIf { it.isNotEmpty() }
 
@@ -31,6 +30,6 @@ internal object UserProfileParser {
         val sections = doc.select("h3.blocktitle").take(SECTION_COUNT).mapIndexed { index, block ->
             ProfileSection(block.text(), if (index == 0) statistics else emptyList())
         }
-        return UserProfile(uid, username, online, avatarUrl, sections)
+        return UserProfile(username, online, avatarUrl, sections)
     }
 }

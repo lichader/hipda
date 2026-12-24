@@ -86,9 +86,8 @@ class FileThreadListCache @Inject constructor(
     private fun ThreadSummary.toJson() = JSONObject()
         .put("tid", tid).put("title", title).put("titleColor", titleColor).put("type", type)
         .put("isNew", isNew).put("sticky", sticky).put("poll", poll)
-        .put("author", author).put("authorId", authorId).put("timeCreate", timeCreate).put("timeUpdate", timeUpdate)
-        .put("replyCount", replyCount).put("viewCount", viewCount).put("lastPost", lastPost)
-        .put("withPictures", withPictures).put("maxPage", maxPage)
+        .put("author", author).put("authorId", authorId).put("timeCreate", timeCreate)
+        .put("replyCount", replyCount).put("viewCount", viewCount).put("withPictures", withPictures)
 
     private fun JSONObject.toThread() = ThreadSummary(
         tid = getString("tid"),
@@ -101,12 +100,9 @@ class FileThreadListCache @Inject constructor(
         author = optString("author"),
         authorId = optString("authorId"),
         timeCreate = optString("timeCreate"),
-        timeUpdate = optNullable("timeUpdate"),
         replyCount = optString("replyCount"),
         viewCount = optString("viewCount"),
-        lastPost = optString("lastPost"),
         withPictures = optBoolean("withPictures"),
-        maxPage = optInt("maxPage", 1),
     )
 
     private fun JSONObject.optNullable(name: String): String? = if (isNull(name)) null else optString(name)

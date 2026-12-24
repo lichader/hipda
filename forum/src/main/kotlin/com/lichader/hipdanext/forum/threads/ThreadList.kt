@@ -16,13 +16,9 @@ data class ThreadSummary(
     val author: String,
     val authorId: String,
     val timeCreate: String,
-    val timeUpdate: String?,
     val replyCount: String,
     val viewCount: String,
-    /** Who posted last. */
-    val lastPost: String,
     val withPictures: Boolean,
-    val maxPage: Int,
 )
 
 /** A page of a forum's thread list, with the page header. */

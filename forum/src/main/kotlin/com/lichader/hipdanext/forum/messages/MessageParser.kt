@@ -2,14 +2,13 @@ package com.lichader.hipdanext.forum.messages
 
 import com.lichader.hipdanext.forum.lists.Avatar
 import com.lichader.hipdanext.forum.lists.ListItem
+import com.lichader.hipdanext.forum.lists.ListParsers
 import com.lichader.hipdanext.forum.parser.Pages
 import com.lichader.hipdanext.forum.parser.between
 import org.jsoup.nodes.Document
 
-/** Same rules as the old `HiParser.parseSmsDetail` and `PostSmsAsyncTask`. */
+/** Parses a conversation (`pm.php?uid=`) and the reply to a sent message. */
 internal object MessageParser {
-
-    private const val NEW_PM_IMAGE = "images/default/notice_newpm.gif"
 
     /** A conversation's messages; [ListItem.info] is the message's HTML. Empty without the header's account link. */
     fun conversation(doc: Document): List<ListItem> {
@@ -27,7 +26,7 @@ internal object MessageParser {
                 author = author,
                 time = cite.ownText(),
                 info = summary.html(),
-                isNew = cite.selectFirst("img")?.attr("src")?.contains(NEW_PM_IMAGE) == true,
+                isNew = cite.selectFirst("img")?.attr("src")?.contains(ListParsers.NEW_PM_IMAGE) == true,
                 avatar = uid?.let { Avatar.OfUser(it) },
             )
         }

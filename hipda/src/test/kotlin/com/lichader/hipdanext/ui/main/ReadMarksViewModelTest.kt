@@ -31,8 +31,8 @@ class ReadMarksViewModelTest {
 
     private fun thread(tid: String, replies: String) = ThreadSummary(
         tid = tid, title = "帖子 $tid", titleColor = null, type = null, isNew = false, sticky = false, poll = false,
-        author = "user_1", authorId = "200002", timeCreate = "2026-12-5", timeUpdate = null, replyCount = replies,
-        viewCount = "2", lastPost = "user_1", withPictures = false, maxPage = 1,
+        author = "user_1", authorId = "200002", timeCreate = "2026-12-5", replyCount = replies,
+        viewCount = "2", withPictures = false,
     )
 
     @Test

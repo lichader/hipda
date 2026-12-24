@@ -17,7 +17,6 @@ class UserProfileParserTest {
     fun onlineUser() {
         val profile = parse("user/profile-online-real.html")
 
-        assertEquals("100002", profile.uid)
         assertEquals("user_1", profile.username)
         assertTrue(profile.online)
         assertEquals(
@@ -30,7 +29,6 @@ class UserProfileParserTest {
     fun userWhoHidesTheirStatusIsOffline() {
         val profile = parse("user/profile-offline-real.html")
 
-        assertEquals("100003", profile.uid)
         assertEquals("user_2", profile.username)
         assertFalse(profile.online)
     }

@@ -130,8 +130,8 @@ class DefaultThreadListRepositoryTest {
 
     private fun summary(tid: String, author: String, sticky: Boolean = false, title: String = "T", replies: String = "0") = ThreadSummary(
         tid = tid, title = title, titleColor = null, type = null, isNew = false, sticky = sticky, poll = false,
-        author = author, authorId = "200001", timeCreate = "2026-1-1", timeUpdate = null, replyCount = replies,
-        viewCount = "0", lastPost = author, withPictures = false, maxPage = 1,
+        author = author, authorId = "200001", timeCreate = "2026-1-1", replyCount = replies,
+        viewCount = "0", withPictures = false,
     )
 
     private class FakeThreadListApi : ThreadListApi {

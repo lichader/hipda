@@ -6,12 +6,6 @@ import com.lichader.hipdanext.forum.parser.PageHeader
 sealed interface Avatar {
     /** The avatar of the user with this uid. */
     data class OfUser(val uid: String) : Avatar
-
-    /** An image the page itself links to. */
-    data class Url(val url: String) : Avatar
-
-    /** The app's avatar for system notices. */
-    object System : Avatar
 }
 
 /**

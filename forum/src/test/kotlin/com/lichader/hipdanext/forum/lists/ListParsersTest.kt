@@ -53,8 +53,7 @@ class ListParsersTest {
         assertEquals("200001", real.first().uid)
         assertEquals("user_1", real.first().author)
         assertEquals(
-            ListItem(uid = "200001", title = "消息 1", author = "user_1", time = "2026-11-28 10:00", isNew = true,
-                avatar = Avatar.Url("https://img.invalid/avatar/000/20/00/01_avatar_small.jpg")),
+            ListItem(uid = "200001", title = "消息 1", author = "user_1", time = "2026-11-28 10:00", isNew = true),
             synthetic.first(),
         )
         // Rows without a linked author or a summary are left out.
@@ -77,7 +76,7 @@ class ListParsersTest {
             notices[2],
         )
         assertEquals("回复 2", notices[3].info)
-        assertEquals(ListItem(tid = "3000005", title = "系统信息", info = "您的主题 主题 5 被移动 2026-11-26 08:00", isNew = true, avatar = Avatar.System), notices[5])
+        assertEquals(ListItem(tid = "3000005", title = "系统信息", info = "您的主题 主题 5 被移动 2026-11-26 08:00", isNew = true), notices[5])
         assertEquals(
             ListItem(uid = "200006", title = "好友信息", author = "user_6", info = "user_6 加您为好友", avatar = Avatar.OfUser("200006")),
             notices[6],

@@ -813,7 +813,7 @@ class ThreadScreenTest {
     fun aPostsWordsAsPlainText() {
         val parts = listOf(
             Part.Text("  看图 ", RunStyle()), Part.Link("链接", "https://example.invalid", false), Part.LineBreak,
-            Part.Quote("引用的话", "someone", "100", "9"), Part.AttachedImage("https://img.invalid/1.jpg", 1, ""),
+            Part.Quote("引用的话", "someone", "100", "9"), Part.AttachedImage("https://img.invalid/1.jpg", ""),
             Part.LineBreak, Part.LineBreak, Part.LineBreak, Part.Text("完", RunStyle()),
         )
         assertEquals("看图 链接\n[图片]\n\n完", postText(parts))

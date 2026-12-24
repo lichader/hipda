@@ -68,8 +68,8 @@ sealed interface Part {
     /** One of the forum's smilies, shown inline. */
     data class Smiley(val src: String) : Part
 
-    /** An image attached to the post; [size] is in bytes, or -1 or 0 if unknown. */
-    data class AttachedImage(val url: String, val size: Long, val thumbUrl: String) : Part
+    /** An image attached to the post. */
+    data class AttachedImage(val url: String, val thumbUrl: String) : Part
 
     /** An image from another site. */
     data class ExternalImage(val src: String) : Part
@@ -86,8 +86,8 @@ sealed interface Part {
     /** A quoted post; [html] keeps line breaks, text styles and links only. */
     data class Quote(val html: String, val authorAndTime: String, val tid: String, val pid: String) : Part
 
-    /** An embedded video; [youku] if [url] was turned into Youku's mobile page. */
-    data class Video(val url: String, val youku: Boolean) : Part
+    /** An embedded video; a Youku player's [url] is Youku's mobile page. */
+    data class Video(val url: String) : Part
 
     /** The text of a poll shown in place of the first post's message. */
     data class PollSummary(val info: String, val rows: List<String>) : Part

@@ -175,7 +175,7 @@ class NoNetworkTest {
 
     private fun thread() = ThreadSummary(
         tid = "3000001", title = "保存的帖子", titleColor = null, type = null, isNew = false, sticky = false, poll = false,
-        author = "user_1", authorId = "200002", timeCreate = "2026-12-5", timeUpdate = null, replyCount = "1",
-        viewCount = "2", lastPost = "user_1", withPictures = false, maxPage = 1,
+        author = "user_1", authorId = "200002", timeCreate = "2026-12-5", replyCount = "1",
+        viewCount = "2", withPictures = false,
     )
 }
