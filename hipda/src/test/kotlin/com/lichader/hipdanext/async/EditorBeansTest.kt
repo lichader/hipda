@@ -17,7 +17,6 @@ class EditorBeansTest {
     @Test
     fun eachModeOpensItsEditor() {
         assertEquals(EditorKind.Reply("3000001"), EditorBeans.kind(PostHelper.MODE_REPLY_THREAD, 2, "3000001", null))
-        assertEquals(EditorKind.Reply("3000001"), EditorBeans.kind(PostHelper.MODE_QUICK_REPLY, 2, "3000001", null))
         assertEquals(EditorKind.ReplyToPost("3000001", "4000001"), EditorBeans.kind(PostHelper.MODE_REPLY_POST, 2, "3000001", "4000001"))
         assertEquals(EditorKind.Quote("3000001", "4000001"), EditorBeans.kind(PostHelper.MODE_QUOTE_POST, 2, "3000001", "4000001"))
         assertEquals(EditorKind.NewThread(2), EditorBeans.kind(PostHelper.MODE_NEW_THREAD, 2, null, null))

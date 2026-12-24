@@ -37,13 +37,6 @@ class UpgradeMigration @Inject constructor(
 
         val installedVersion: String? = settings.installedVersion
         if (currentVersion != installedVersion) {
-            // Only for the old numbering (5.0.05 and before), which had no "+commit"; 0.1 started the new one.
-            if (installedVersion != null && '+' !in installedVersion && isNewer("5.0.03", installedVersion)) {
-                // 5.0.03 moved the forum to the 4d4y domain.
-                settings.forumServer = HiUtils.ForumServer
-                settings.imageHost = HiUtils.ImageHost
-                settings.tailUrl = HiUtils.replaceOldDomain(settings.tailUrl)
-            }
             // The old search screen kept its last queries in this file; nothing has read it since that screen went.
             context.deleteSharedPreferences(OLD_SEARCH_QUERIES)
             // The values of settings that went; nothing reads them.
@@ -69,13 +62,13 @@ class UpgradeMigration @Inject constructor(
             // 使用UTF8编码: each page's charset is worked out from the page.
             "PERF_ENCODEUTF8",
             // The old screens' settings: round avatars, hiding the app bar and the floating button, the button on the
-            // left, the lists' touch feedback, the frequent menus, the navigation bar colour, swipe-back, the switches
-            // to the redesigned main screen and thread page, and the old light theme.
+            // left, the lists' touch feedback, the frequent menus, the navigation bar colour, the switches to the
+            // redesigned main screen and thread page, and the old light theme.
             "PERF_CIRCLE_AVATAR", "PERF_APP_BAR_COLLAPSIBLE", "PERF_FAB_AUTO_HIDE", "PERF_FAB_LEFT_SIDE", "PERF_CLICK_EFFECT",
-            "PERF_FREQ_MENUS", "PERF_NAVBAR_COLORED", "PERF_GESTURE_BACK", "PERF_NEW_MAIN_SCREEN", "PERF_NEW_THREAD_SCREEN",
+            "PERF_FREQ_MENUS", "PERF_NAVBAR_COLORED", "PERF_NEW_MAIN_SCREEN", "PERF_NEW_THREAD_SCREEN",
             "PERF_DAY_THEME",
-            // Image loading on Wi-Fi and on mobile data; the removed update check's switch and last check.
-            "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY", "PERF_AUTO_UPDATE_CHECK", "PERF_LAST_UPDATE_CHECK",
+            // Image loading on Wi-Fi and on mobile data.
+            "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY",
             // 排错调试模式: it changed nothing the user could see.
             "PERF_ERROR_REPORT_MODE",
         )

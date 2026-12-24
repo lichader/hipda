@@ -26,29 +26,6 @@ class UpgradeMigrationTest {
     private val migration = UpgradeMigration(context, settings)
 
     @Test
-    fun upgradeFromBefore5003MovesToTheNewDomain() {
-        settings.installedVersion = "5.0.02"
-        settings.forumServer = "https://www.hi-pda.com"
-        settings.imageHost = "https://img.hi-pda.com"
-
-        assertTrue(migration.migrate("5.0.05"))
-
-        assertEquals(HiUtils.ForumServer, settings.forumServer)
-        assertEquals(HiUtils.ImageHost, settings.imageHost)
-        assertEquals("5.0.05", settings.installedVersion)
-    }
-
-    @Test
-    fun upgradeFrom5003KeepsTheServerSettings() {
-        settings.installedVersion = "5.0.03"
-        settings.forumServer = "https://forum.invalid"
-
-        assertTrue(migration.migrate("5.0.05"))
-
-        assertEquals("https://forum.invalid", settings.forumServer)
-    }
-
-    @Test
     fun sameVersionIsNotAnUpgrade() {
         settings.installedVersion = "5.0.05"
         assertFalse(migration.migrate("5.0.05"))
@@ -61,16 +38,6 @@ class UpgradeMigrationTest {
         assertFalse(migration.migrate("5.0.05"))
 
         assertEquals("5.0.05", settings.installedVersion)
-    }
-
-    @Test
-    fun anUpgradeFromALaterNumberingKeepsTheServerSettings() {
-        settings.installedVersion = "5.1.0"
-        settings.forumServer = "https://forum.invalid"
-
-        assertTrue(migration.migrate("5.1.1"))
-
-        assertEquals("https://forum.invalid", settings.forumServer)
     }
 
     @Test
@@ -101,28 +68,6 @@ class UpgradeMigrationTest {
         assertFalse(migration.migrate("2-alpha.241+ccccccc"))
         assertFalse(migration.migrate("2+ddddddd"))
         assertFalse(migration.migrate("3-dev.260+eeeeeee"))
-    }
-
-    @Test
-    fun theNewNumberingNeverRedoesTheDomainMove() {
-        settings.installedVersion = "0.1+aaaaaaa"
-        settings.forumServer = "https://example.invalid"
-
-        migration.migrate("0.2+bbbbbbb")
-
-        assertEquals("https://example.invalid", settings.forumServer)
-    }
-
-    @Test
-    fun anOldInstallMovingToTheNewNumbering() {
-        settings.installedVersion = "5.0.05"
-        settings.forumServer = "https://example.invalid"
-        assertFalse(migration.migrate("0.1+aaaaaaa"))
-        assertEquals("https://example.invalid", settings.forumServer)
-
-        settings.installedVersion = "5.0.01"
-        migration.migrate("0.1+aaaaaaa")
-        assertEquals(HiUtils.ForumServer, settings.forumServer)
     }
 
     @Test
@@ -167,17 +112,15 @@ class UpgradeMigrationTest {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val switches = listOf(
             "PERF_CIRCLE_AVATAR", "PERF_APP_BAR_COLLAPSIBLE", "PERF_FAB_AUTO_HIDE", "PERF_FAB_LEFT_SIDE", "PERF_CLICK_EFFECT",
-            "PERF_NAVBAR_COLORED", "PERF_GESTURE_BACK", "PERF_NEW_MAIN_SCREEN", "PERF_NEW_THREAD_SCREEN", "PERF_AUTO_UPDATE_CHECK",
-            "PERF_ERROR_REPORT_MODE",
+            "PERF_NAVBAR_COLORED", "PERF_NEW_MAIN_SCREEN", "PERF_NEW_THREAD_SCREEN", "PERF_ERROR_REPORT_MODE",
         )
-        val others = listOf("PERF_FREQ_MENUS", "PERF_DAY_THEME", "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY", "PERF_LAST_UPDATE_CHECK")
+        val others = listOf("PERF_FREQ_MENUS", "PERF_DAY_THEME", "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY")
         prefs.edit().apply {
             switches.forEach { putBoolean(it, true) }
             putStringSet("PERF_FREQ_MENUS", setOf("1"))
             putString("PERF_DAY_THEME", "light")
             putString("PERF_WIFI_IMAGE_POLICY", "full")
             putString("PERF_MOBILE_IMAGE_POLICY", "none")
-            putString("PERF_LAST_UPDATE_CHECK", "1733400000000")
         }.commit()
         val smileys = context.getSharedPreferences("emoji-recent-manager", Context.MODE_PRIVATE)
         smileys.edit().putInt("PREF_KEYBOARD_HEIGHT", 800).putString("recent-emojis", "{:1_1:};1").commit()

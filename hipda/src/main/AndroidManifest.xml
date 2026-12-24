@@ -77,10 +77,6 @@
             </intent-filter>
         </activity-alias>
 
-        <meta-data
-            android:name="android.max_aspect"
-            android:value="2.4" />
-
         <!-- HiApplication configures WorkManager so that workers can be injected. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
