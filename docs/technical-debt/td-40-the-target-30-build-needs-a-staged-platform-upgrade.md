@@ -10,4 +10,4 @@ Source: [build.gradle](../../build.gradle), [hipda/build.gradle](../../hipda/bui
 
 **Update 2026-12-13:** the migration document now has the device matrix and an ordered release checklist, and records what the API 37 emulator covered: start-up, lists, threads, pictures, saving, rotation, both navigation modes, the dark theme, an unfolded-size window, process death and offline. Still open: the other API levels, a real foldable or tablet, and the checks only the owner can do on the real account (login, posting, messages, notifications, upgrade, backup and restore).
 
-[Review context, evidence definitions, and priorities](README.md).
+[Index, evidence definitions and priorities](README.md).
