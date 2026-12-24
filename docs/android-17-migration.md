@@ -2,7 +2,7 @@
 
 Status: the build migration is done; device validation and two code follow-ups remain. The app compiles and targets API 37 (`compileSdk` and `targetSdk` 37, `minSdk` 24). The API 37 emulator has been checked; other API levels and real devices have not (see [Release Gate](#release-gate)).
 
-The application ID is `com.lichader.hipdanext`, so installs of the original `net.jejer.hipda.ng` build cannot upgrade in place. The upgrade checks below apply only to earlier `com.lichader.hipdanext` builds.
+The application ID is `com.lichader.hipda`, so installs of the original `net.jejer.hipda.ng` build and of HiPDA Next (`com.lichader.hipdanext`, up to release 4) cannot upgrade in place. The upgrade checks below apply only to earlier `com.lichader.hipda` builds.
 
 ## Remaining Code Work
 
@@ -58,7 +58,7 @@ Before each release, in this order:
 1. [ ] The Build workflow passed on master's commit: debug and release APKs, unit tests, lint.
 2. [ ] The checks above that the release's changes touch, on the API 37 emulator at least, and on a real phone for anything about notifications, posting or login.
 3. [ ] The minified release APK, tested apart from the debug build: install the latest alpha build (it is the release build, signed with the release key) and open the main screen, a thread, the picture viewer and the settings.
-4. [ ] An in-place upgrade from the previous release (`hipda-next-N.apk` from the Releases page) to the alpha build, with the release key on both, keeping the login, drafts, history, preferences and scheduled work. An old 5.0.x or debug build has another signature and can't be upgraded in place ([versioning](versioning.md)).
+4. [ ] An in-place upgrade from the previous HiPDA Neo release (`hipda-N.apk` from the Releases page) to the alpha build, with the release key on both, keeping the login, drafts, history, preferences and scheduled work. Skip it for the first HiPDA Neo release, which has no earlier one: HiPDA Next has another application ID. An old 5.0.x or debug build has another signature and can't be upgraded in place ([versioning](versioning.md)).
 5. [ ] Backup and restore of encrypted preferences and cookies (TD-03): the rules are in place for every Android version; a real restore onto another device is still to be tried.
 6. [ ] Run the Release workflow ([versioning](versioning.md)), which writes the version metadata and the release notes, and builds, signs and checks the APK.
 

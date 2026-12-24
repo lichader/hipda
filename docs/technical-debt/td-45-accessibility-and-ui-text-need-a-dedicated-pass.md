@@ -4,7 +4,7 @@ Category: Build, architecture, and product quality. Status: open.
 
 **P2 · Maintenance.** Controls such as composer emoji switches and viewer download/share buttons have no local contentDescription; no setContentDescription calls were found in Java. The composer emoji button is 32 dp. Many dialog labels/messages are hard-coded in Java, and custom gesture/click handlers need keyboard and screen-reader testing. A scan found 41 image widgets without local descriptions, including decorative images that need separate classification.
 
-Source: the layouts `fragment_post.xml` and `activity_image_viewer.xml` and `RecyclerItemClickListener`, all gone with the old screens; now the Compose screens under [ui/](../../hipda/src/main/kotlin/com/lichader/hipdanext/ui).
+Source: the layouts `fragment_post.xml` and `activity_image_viewer.xml` and `RecyclerItemClickListener`, all gone with the old screens; now the Compose screens under [ui/](../../hipda/src/main/kotlin/com/lichader/hipda/ui).
 
 **Improve:** Label actionable icons, mark decorative images appropriately, enlarge touch targets, extract strings/plurals, and support accessible click actions. **Verify:** Test TalkBack, external keyboard navigation, large fonts, contrast, and the unfolded layout.
 

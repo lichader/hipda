@@ -45,7 +45,7 @@ The rules keep their numbers, because code comments cite them.
 
 | Where | Package | Contents |
 | --- | --- | --- |
-| `forum/` | `com.lichader.hipdanext.forum` | `ForumConfig`, `HiPdaEndpoints`, `ForumException` |
+| `forum/` | `com.lichader.hipda.forum` | `ForumConfig`, `HiPdaEndpoints`, `ForumException` |
 | | `…forum.http` | `ForumTransport` |
 | | `…forum.session` | `FormhashCache`, `SessionGuard` |
 | | `…forum.parser` | Shared parsing helpers |

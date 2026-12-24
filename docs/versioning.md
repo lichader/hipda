@@ -1,6 +1,6 @@
 # Versioning
 
-HiPDA Next's releases are numbered with whole numbers, 1, 2, 3, as Chrome's are: each release is the previous one plus 1. Decided by the owner on 2026-12-02. It replaces the `MAJOR.MINOR` numbering decided on 2026-11-29, under which v0.1 was released; the release after v0.1 is 1. The old numbering (5.0.05 and before) is not continued.
+HiPDA Neo's releases are numbered with whole numbers, 1, 2, 3, as Chrome's are: each release is the previous one plus 1. Decided by the owner on 2026-12-02. It replaces the `MAJOR.MINOR` numbering decided on 2026-11-29, under which v0.1 was released; the release after v0.1 is 1. The old numbering (5.0.05 and before) is not continued.
 
 ## Where the version comes from
 
@@ -35,7 +35,7 @@ The workflow then:
 - checks that the Build workflow passed on master's current commit;
 - works out the version and the notes (`scripts/release-version.py`), and commits the new `version.properties` and the notes' section in `release-notes.txt` to master as `chore: 发布 vN`;
 - builds the minified release APK with the release key (`-PreleaseChannel=release`), and checks its signature, `versionCode` (the commit count) and `versionName`;
-- pushes that commit and a `vN` tag together, and publishes a GitHub Release `vN` marked Latest. The release holds `hipda-next-N.apk`, its SHA-256 checksum, the notes, `update.json`, the manifest the app's 正式版 channel reads ([update channels](update-channels.md)), and `hipda-next-N-mapping.txt`, R8's mapping for reading this build's crash reports ([feedback](feedback.md)).
+- pushes that commit and a `vN` tag together, and publishes a GitHub Release `vN` marked Latest. The release holds `hipda-N.apk`, its SHA-256 checksum, the notes, `update.json`, the manifest the app's 正式版 channel reads ([update channels](update-channels.md)), and `hipda-N-mapping.txt`, R8's mapping for reading this build's crash reports ([feedback](feedback.md)).
 
 Tick **Dry run** to do all of that except the commit, tag and release: the APK and the notes are kept as a workflow artifact for 14 days, and the run's summary shows the notes. A release with no `feat:` or `fix:` pull request and no hand-written section stops, as there is nothing user-visible to ship; a dry run only warns.
 
@@ -48,9 +48,9 @@ GitHub doesn't start workflows for a push made with a workflow's own token, so t
 Every push to master publishes an alpha build once the build, tests and lint pass: the `alpha` job in `.github/workflows/build.yml`.
 
 - **Where:**
-  - the rolling `alpha` pre-release on the Releases page. There is only one: each build moves the `alpha` tag to its commit and replaces the release's `hipda-next-alpha.apk` and `update.json`, the manifest the app's 测试版 channel reads ([update channels](update-channels.md)). It is never marked Latest. Its page lists the commits since the latest release.
+  - the rolling `alpha` pre-release on the Releases page. There is only one: each build moves the `alpha` tag to its commit and replaces the release's `hipda-alpha.apk` and `update.json`, the manifest the app's 测试版 channel reads ([update channels](update-channels.md)). It is never marked Latest. Its page lists the commits since the latest release.
   - a workflow artifact named `alpha-<commit>` (for example `alpha-87a1ac4`), on that Build run's page under Actions, for an earlier build. GitHub serves artifacts as zip files, and only to signed-in users. `gh run download -n alpha-<commit>` fetches and unzips one.
-- **What:** the release build, minified, as `hipda-next-alpha-<commit>.apk`. Inside the app its version is a build of the next release, for example `2-alpha.1360`, and the About screen says 测试版. Its `versionCode` is higher than any earlier build's, so it installs over earlier alpha builds and releases, and the next release installs over it.
+- **What:** the release build, minified, as `hipda-alpha-<commit>.apk`. Inside the app its version is a build of the next release, for example `2-alpha.1360`, and the About screen says 测试版. Its `versionCode` is higher than any earlier build's, so it installs over earlier alpha builds and releases, and the next release installs over it.
 - **How long:** the `alpha` release keeps only the newest build; the artifacts last 14 days, like the Build workflow's others. Each alpha build's R8 mapping is kept for 90 days as the artifact `mapping-<commit>`, for reading its crash reports ([feedback](feedback.md)).
 - **Signing:** with the app's release key, so each alpha build installs over the last, and over a release, and keeps the login. A debug build or an old 5.0.x build has a different signature, so it has to be uninstalled before the first alpha build is installed.
 
@@ -64,7 +64,7 @@ To sign a release build locally, set `RELEASE_KEYSTORE` to the keystore's path a
 
 ## Where the version shows
 
-- The About screen (关于HiPDA Next): the version and its code (the build number), then the commit, its date, 测试版 on alpha builds or 开发版 on dev builds, and "debug" on debug builds.
+- The About screen (关于HiPDA Neo): the version and its code (the build number), then the commit, its date, 测试版 on alpha builds or 开发版 on dev builds, and "debug" on debug builds.
 - The settings entry for About, error reports and the forum user agent: the full `versionName`, commit included.
 - `UpgradeMigration` shows the release notes after an upgrade to a newer release: it compares the stored and current versions without the commit, and only versions made of numbers and dots count, so alpha and dev builds never show them. On the first start after an install or upgrade it also deletes the old search screen's saved queries, the `saved_historty` preferences file, which nothing has read since that screen was removed, and the removed 头像显示 and 屏幕方向 settings (`PERF_AVATAR_LOAD_TYPE`, `PERF_SCREEN_ORIENTATION`).
 

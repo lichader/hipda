@@ -7,7 +7,7 @@ The crash triage workflow runs it when an issue labelled crash is opened or edit
 ($GITHUB_EVENT_PATH) and works on $GITHUB_REPOSITORY through gh, which uses $GH_TOKEN. It:
 - reads the build from the form's 版本 field, such as 2-alpha.1360+abc1234 or 2+abc1234; dev builds are skipped;
 - fetches that build's R8 mapping: an alpha build's mapping-<commit> artifact, or a release's
-  hipda-next-<N>-mapping.txt, and reads the stack trace back with retrace from the R8 version that wrote the
+  hipda-<N>-mapping.txt, and reads the stack trace back with retrace from the R8 version that wrote the
   mapping (its compiler_version), fetched from Google's Maven repository;
 - works out the crash's signature: the innermost exception's type and the first three app frames, from the
   innermost exception outwards, without line numbers;
@@ -30,7 +30,7 @@ import urllib.request
 import zipfile
 
 BOT = "github-actions[bot]"
-APP_FRAME = "com.lichader.hipdanext."
+APP_FRAME = "com.lichader.hipda."
 # The form's field labels (.github/ISSUE_TEMPLATE/crash.yml).
 VERSION_FIELD = "版本"
 TRACE_FIELD = "异常堆栈"
@@ -113,7 +113,7 @@ def fenced(text):
 def mapping(repo, build, directory):
     """The path of the build's R8 mapping, or None if there is none."""
     if build["channel"] == "release":
-        name = f"hipda-next-{build['number']}-mapping.txt"
+        name = f"hipda-{build['number']}-mapping.txt"
         result = gh("release", "download", f"v{build['number']}", "--repo", repo, "--pattern", name,
                     "--dir", directory, check=False)
         return os.path.join(directory, name) if result.returncode == 0 else None

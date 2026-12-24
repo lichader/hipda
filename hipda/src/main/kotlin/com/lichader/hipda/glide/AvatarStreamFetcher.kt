@@ -1,0 +1,119 @@
+package com.lichader.hipda.glide
+
+import com.bumptech.glide.Priority
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.data.DataFetcher
+import com.lichader.hipda.utils.HiUtils
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.ResponseBody
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+
+class AvatarStreamFetcher(private val client: OkHttpClient, model: AvatarModel) : DataFetcher<InputStream> {
+    private var responseBody: ResponseBody? = null
+    // The request in flight, for cancel(), which Glide calls from another thread (TD-26).
+    @Volatile
+    private var call: Call? = null
+    // The stream handed to Glide, which leaves closing it to cleanup() (TD-29).
+    private var stream: InputStream? = null
+
+    private val stringUrl: String = model.url
+
+    override fun getDataClass(): Class<InputStream> {
+        return InputStream::class.java
+    }
+
+    override fun getDataSource(): DataSource {
+        return DataSource.REMOTE
+    }
+
+    override fun loadData(priority: Priority, callback: DataFetcher.DataCallback<in InputStream>) {
+        try {
+            val f = GlideHelper.getAvatarFile(stringUrl)
+                ?: throw IOException("cannot get avatar file")
+            if (refetch(f)) {
+                // The old file stays until a new answer replaces it: after a failure, it is still shown.
+                val c = client.newCall(getRequest())
+                call = c
+                val response = c.execute()
+                responseBody = response.body
+
+                if (response.isSuccessful) {
+                    saveAvatar(response.body, f)
+                } else if (response.code == 404) {
+                    // An empty file: the user has no avatar.
+                    saveAvatar(null, f)
+                }
+            }
+            if (!f.exists()) {
+                //network error, retry next time
+                callback.onDataReady(null)
+            } else if (f.length() == 0L) {
+                //avatar not found, cache with zero length file
+                callback.onLoadFailed(FileNotFoundException("No avatar: $stringUrl"))
+            } else {
+                val s = FileInputStream(f)
+                stream = s
+                callback.onDataReady(s)
+            }
+        } catch (e: Exception) {
+            callback.onLoadFailed(e)
+        }
+    }
+
+    /**
+     * Writes [body], or nothing for a missing avatar, to a temporary file of this download's own, then moves it into
+     * place, so no partial avatar is cached, and two downloads of the same avatar don't write into one file.
+     */
+    private fun saveAvatar(body: ResponseBody?, f: File) {
+        val temp = File.createTempFile(f.name, ".part", f.parentFile)
+        try {
+            FileOutputStream(temp).use { output -> body?.byteStream()?.use { it.copyTo(output) } }
+        } catch (e: Exception) {
+            temp.delete()
+            return
+        }
+        if (!temp.renameTo(f))
+            temp.delete()
+    }
+
+    private fun getRequest(): Request {
+        val requestBuilder = Request.Builder()
+            .url(stringUrl)
+
+        //hack, replace User-Agent
+        requestBuilder.removeHeader("User-Agent")
+        requestBuilder.header("User-Agent", HiUtils.getUserAgent())
+
+        return requestBuilder.build()
+    }
+
+    private fun refetch(f: File): Boolean {
+        //cache avatar for 3 days, cache not found avatar for 1 day
+        return !f.exists()
+            || (f.length() > 0 && f.lastModified() < System.currentTimeMillis() - GlideHelper.AVATAR_CACHE_MILLS)
+            || (f.length() == 0L && f.lastModified() < System.currentTimeMillis() - GlideHelper.AVATAR_404_CACHE_MILLS)
+    }
+
+    override fun cleanup() {
+        val s = stream
+        if (s != null) {
+            try {
+                s.close()
+            } catch (ignored: IOException) {
+            }
+        }
+        responseBody?.close()
+    }
+
+    /** Stops the download when Glide no longer needs it, for example when its view went away. */
+    override fun cancel() {
+        call?.cancel()
+    }
+}

@@ -2,12 +2,12 @@
 
 ## Project Structure & Module Organization
 
-HiPDA Next is an unofficial Android client for the HiPDA forum, built with Kotlin and Gradle.
+HiPDA Neo is an unofficial Android client for the HiPDA forum, built with Kotlin and Gradle.
 
-- `hipda/`: application module. All app code is Kotlin, in `src/main/kotlin/com/lichader/hipdanext/` (tests under `src/test/kotlin/`), grouped into `ui`, `bean`, `db`, `okhttp`, `glide`, `job`, `async`, `cache`, `service`, and `utils` packages.
-- `hipda/src/main/java/com/lichader/hipdanext/glide/MyGlideModule.java`: the one Java file. It stays Java because Glide's compiler runs through `annotationProcessor`, which only sees Java, and KSP support for Glide's add-on libraries is incomplete.
+- `hipda/`: application module. All app code is Kotlin, in `src/main/kotlin/com/lichader/hipda/` (tests under `src/test/kotlin/`), grouped into `ui`, `bean`, `db`, `okhttp`, `glide`, `job`, `async`, `cache`, `service`, and `utils` packages.
+- `hipda/src/main/java/com/lichader/hipda/glide/MyGlideModule.java`: the one Java file. It stays Java because Glide's compiler runs through `annotationProcessor`, which only sees Java, and KSP support for Glide's add-on libraries is incomplete.
 - `hipda/src/main/res/`: strings, themes, and images, including the forum's smileys (`drawable-nodpi`, with the dark copies in `drawable-night-nodpi`); `src/main/assets/` contains the release notes and licenses.
-- `forum/`: pure Kotlin/JVM library (no Android SDK) with the site adapter, the only code that builds forum URLs and reads its HTML. Sources are under `src/main/kotlin/com/lichader/hipdanext/forum/`; page fixtures for its tests are under `src/test/resources/fixtures/`.
+- `forum/`: pure Kotlin/JVM library (no Android SDK) with the site adapter, the only code that builds forum URLs and reads its HTML. Sources are under `src/main/kotlin/com/lichader/hipda/forum/`; page fixtures for its tests are under `src/test/resources/fixtures/`.
 - Root Gradle files define shared SDK versions and repositories; `gradle/wrapper/` pins Gradle 9.6.0 (AGP 9.5.3).
 
 ## Build, Test, and Development Commands
@@ -48,7 +48,7 @@ The maintainer keeps a design of every screen outside this repository, and it mu
 
 ## Commit & Pull Request Guidelines
 
-Never commit to `master` directly. Make every change on its own branch, created from an up-to-date `master`. Where possible, work in a separate git worktree (`git worktree add ../hipda-next-<topic> -b <branch> master`) so the main checkout stays on `master`. Merge into `master` only through a pull request.
+Never commit to `master` directly. Make every change on its own branch, created from an up-to-date `master`. Where possible, work in a separate git worktree (`git worktree add ../hipda-<topic> -b <branch> master`) so the main checkout stays on `master`. Merge into `master` only through a pull request.
 
 Pull requests are squash-merged, and the PR title becomes the commit subject on `master`. Write titles and descriptions in Chinese. A title is a [Conventional Commits](https://www.conventionalcommits.org/) type, `: ` (an ASCII colon and a space) and a short description, such as `fix: 修复部分照片上传后方向错误的问题`; the `PR title` check enforces the format. The release notes are made from the `feat:` and `fix:` titles (`docs/versioning.md`), so use those two types only for changes a user notices and word them for users. Use `refactor:`, `perf:`, `test:`, `ci:`, `build:`, `docs:`, `style:`, `chore:` or `revert:` for everything else, such as `test: 修复不稳定的测试`. Keep commits focused. Descriptions should explain the behavior change, link related issues (`Closes #12`, which the release notes link too), state build and validation results, and include screenshots for UI changes.
 

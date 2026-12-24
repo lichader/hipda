@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Set up a local development environment for HiPDA Next on Linux or macOS.
+# Set up a local development environment for HiPDA Neo on Linux or macOS.
 #
 # Installs into your home directory, without sudo:
 #   - SDKMAN! (if missing) and the JDK named in .sdkmanrc

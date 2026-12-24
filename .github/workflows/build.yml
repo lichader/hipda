@@ -75,7 +75,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
-          name: hipda-next-debug-${{ github.run_number }}
+          name: hipda-debug-${{ github.run_number }}
           retention-days: 14
           path: hipda/build/outputs/apk/debug/*.apk
           if-no-files-found: error
@@ -142,7 +142,7 @@ jobs:
         run: |
           commit=$(git rev-parse --short=7 HEAD)
           name="alpha-$commit"
-          cp hipda/build/outputs/apk/release/hipda-release.apk "$RUNNER_TEMP/hipda-next-$name.apk"
+          cp hipda/build/outputs/apk/release/hipda-release.apk "$RUNNER_TEMP/hipda-$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
@@ -151,7 +151,7 @@ jobs:
         with:
           name: ${{ steps.alpha.outputs.name }}
           retention-days: 14
-          path: ${{ runner.temp }}/hipda-next-${{ steps.alpha.outputs.name }}.apk
+          path: ${{ runner.temp }}/hipda-${{ steps.alpha.outputs.name }}.apk
           if-no-files-found: error
 
       # R8 renames classes and methods; crash reports from this build are read back with its mapping
@@ -171,16 +171,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          apk="$RUNNER_TEMP/hipda-next-alpha.apk"
+          apk="$RUNNER_TEMP/hipda-alpha.apk"
           cp hipda/build/outputs/apk/release/hipda-release.apk "$apk"
           python3 scripts/update-manifest.py alpha "$apk" "$RUNNER_TEMP/update.json" "$RUNNER_TEMP/alpha-notes.md"
-          title="HiPDA Next $(jq -r .version "$RUNNER_TEMP/update.json")"
+          title="HiPDA Neo $(jq -r .version "$RUNNER_TEMP/update.json")"
           git tag -f alpha
           git push -f origin refs/tags/alpha
           if gh release view alpha > /dev/null 2>&1; then
             gh release edit alpha --title "$title" --notes-file "$RUNNER_TEMP/alpha-notes.md" --prerelease --latest=false
             gh release upload alpha "$apk" --clobber
             gh release upload alpha "$RUNNER_TEMP/update.json" --clobber
+            # The alpha APK's name while the app was HiPDA Next; update.json no longer points at it.
+            gh release delete-asset alpha hipda-next-alpha.apk --yes > /dev/null 2>&1 || true
           else
             gh release create alpha "$apk" "$RUNNER_TEMP/update.json" --verify-tag --prerelease --latest=false \
               --title "$title" --notes-file "$RUNNER_TEMP/alpha-notes.md"

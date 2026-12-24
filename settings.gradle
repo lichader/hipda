@@ -1,2 +1,2 @@
-rootProject.name = 'hipda-next'
+rootProject.name = 'hipda'
 include ':hipda', ':forum'

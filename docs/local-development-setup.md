@@ -2,15 +2,15 @@
 
 Status: draft. Updated on 2026-11-27 for the Android 17 toolchain (AGP 9.5.3, Gradle 9.6.0, JDK 21, compile SDK 37.1) and Android SDK command-line tools 23.0. The command-line build matches the CI workflow ([.github/workflows/build.yml](../.github/workflows/build.yml)), which builds debug and release APKs and runs lint on every push. The bootstrap script has been tested on Linux x86_64 only; its macOS paths and the Android Studio steps have not been tested end to end.
 
-This guide covers building, installing, and checking HiPDA Next on your own machine. For project layout and coding conventions, see [CLAUDE.md](../CLAUDE.md).
+This guide covers building, installing, and checking HiPDA Neo on your own machine. For project layout and coding conventions, see [CLAUDE.md](../CLAUDE.md).
 
 ## Quick Start: Bootstrap Script
 
 On Linux (x86_64) or macOS, [scripts/bootstrap.sh](../scripts/bootstrap.sh) does steps 1 to 4 for you:
 
 ```sh
-git clone https://github.com/lichader/hipda-next.git
-cd hipda-next
+git clone https://github.com/lichader/hipda.git
+cd hipda
 scripts/bootstrap.sh              # JDK 21, Android SDK, local.properties, then a debug build
 scripts/bootstrap.sh --emulator   # the same, plus the emulator and two virtual devices (about 10 GB)
 ```
@@ -79,8 +79,8 @@ From command-line tools 23.0, the `android` CLI replaces `sdkmanager` and writes
 ## 3. Clone and Configure the Project
 
 ```sh
-git clone https://github.com/lichader/hipda-next.git
-cd hipda-next
+git clone https://github.com/lichader/hipda.git
+cd hipda
 ```
 
 Create `local.properties` in the repository root so Gradle can find the SDK. The file is ignored by Git.
@@ -113,7 +113,7 @@ adb devices
 ./gradlew :hipda:installDebug
 ```
 
-Then launch *HiPDA Next* on the device. Because the app targets API 37, test on an Android 15+ device or emulator as well as an older one: edge-to-edge layout, predictive Back and the notification permission only take effect on newer Android versions. The application ID is `com.lichader.hipdanext`, which differs from the original Play Store build (`net.jejer.hipda.ng`), so both can be installed side by side.
+Then launch *HiPDA Neo* on the device. Because the app targets API 37, test on an Android 15+ device or emulator as well as an older one: edge-to-edge layout, predictive Back and the notification permission only take effect on newer Android versions. The application ID is `com.lichader.hipda`, which differs from the original Play Store build (`net.jejer.hipda.ng`), so both can be installed side by side.
 
 Logging in, posting, and most forum flows need a HiPDA forum account.
 

@@ -25,7 +25,7 @@ Two [issue forms](https://docs.github.com/en/communities/using-templates-to-enco
 GitHub fills issue-form fields from query parameters named after their ids, and applies the form's labels. The app opens, for example:
 
 ```
-https://github.com/lichader/hipda-next/issues/new?template=crash.yml&title=…&version=2-alpha.1360%2Babc1234&build=1360&channel=alpha&android=17&device=Pixel%2011%20Pro%20Fold&stacktrace=…
+https://github.com/lichader/hipda/issues/new?template=crash.yml&title=…&version=2-alpha.1360%2Babc1234&build=1360&channel=alpha&android=17&device=Pixel%2011%20Pro%20Fold&stacktrace=…
 ```
 
 A user who isn't signed in is asked to sign in first, then GitHub returns to the filled form.
@@ -35,7 +35,7 @@ A user who isn't signed in is asked to sign in first, then GitHub returns to the
 ### After a crash
 
 1. The crash handler only saves the log. It does nothing more: the process is dying, so it can't open dialogs or use the network.
-2. On the next launch, if there is a crash log from the last seven days newer than the last one handled, the app asks: 「HiPDA Next 上次意外退出，报告这个问题可以帮助修复它。」 It offers three buttons:
+2. On the next launch, if there is a crash log from the last seven days newer than the last one handled, the app asks: 「HiPDA Neo 上次意外退出，报告这个问题可以帮助修复它。」 It offers three buttons:
    - 报告, which opens the browser at the filled crash form;
    - 复制报告, which copies the same text;
    - 不用了.
@@ -63,7 +63,7 @@ The report never holds the forum username, uid, cookies, post text or settings. 
 GitHub refuses a URL that is too long ("414 URI Too Long"). The app keeps the report's URL under about 6,000 characters:
 
 - every `Caused by` header stays;
-- each cause keeps its first 15 frames, frames in `com.lichader.hipdanext` first;
+- each cause keeps its first 15 frames, frames in `com.lichader.hipda` first;
 - the trace is then cut to fit, with a line saying how many frames were left out.
 
 The full log can still be copied from 应用错误日志.
@@ -82,7 +82,7 @@ Many users in mainland China can't reach github.com reliably. 复制报告 copie
 
 - **Labels:** `crash` and `feedback`. The triage workflow adds `alpha` or `release`.
 - **Mapping files:**
-  - the Release workflow attaches each release's `mapping.txt` to the release as `hipda-next-N-mapping.txt`, kept for good (from release 2 on);
+  - the Release workflow attaches each release's `mapping.txt` to the release as `hipda-N-mapping.txt`, kept for good (from release 2 on);
   - the alpha job uploads it as a workflow artifact, `mapping-<commit>`, kept 90 days (the most a public repository allows).
 
   The file is about 25 MB. Publishing it reveals nothing the open source code doesn't.

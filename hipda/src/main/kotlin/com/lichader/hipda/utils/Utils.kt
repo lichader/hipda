@@ -1,0 +1,569 @@
+package com.lichader.hipda.utils
+
+import android.app.Activity
+import android.app.DownloadManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.text.Html
+import android.text.TextUtils
+import androidx.annotation.WorkerThread
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
+import androidx.core.text.isDigitsOnly
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.cache.DiskCache
+import com.lichader.hipda.BuildConfig
+import com.lichader.hipda.cache.ImageContainer
+import com.lichader.hipda.okhttp.OkHttpHelper
+import com.lichader.hipda.ui.HiApplication
+import okhttp3.OkHttpClient
+import java.io.BufferedReader
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.FileReader
+import java.io.FilenameFilter
+import java.io.IOException
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.io.UnsupportedEncodingException
+import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
+import java.text.DecimalFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Common utils
+ */
+object Utils {
+
+    /**
+     * Today's and yesterday's dates and this year, as [shortyTime] finds them in a time: each a whole date, so today's
+     * `2026-1-1` is not found in `2026-1-12`. Made anew every ten minutes, and read and replaced whole, from any thread.
+     */
+    private class Days(val madeAt: Long) {
+        private val now = Date(madeAt)
+        val today = whole(SimpleDateFormat("yyyy-M-d", Locale.US).format(now))
+        val yesterday = whole(SimpleDateFormat("yyyy-M-d", Locale.US).format(Date(madeAt - 24 * 60 * 60 * 1000)))
+        val thisYear = Regex("(?<!\\d)" + SimpleDateFormat("yyyy", Locale.US).format(now) + "-(?=\\d)")
+
+        private fun whole(day: String) = Regex("(?<!\\d)" + Regex.escape(day) + "(?!\\d)")
+    }
+
+    @Volatile
+    private var days: Days? = null
+
+    const val URL_REGEX = "[(http(s)?):\\/\\/(www\\.)?a-zA-Z0-9@:%._\\+~#=]{2,256}\\.[a-z]{2,6}\\b([-a-zA-Z0-9@:%_\\+.~#?&//=]*)"
+    const val REPLACE_URL_REGEX = "(" + URL_REGEX + ")"
+
+    private const val SHARE_DIR = "share"
+
+    private val WIDE_CHARACTER = Regex("[^\\x00-\\xff]")
+    private val BARE_LINK = Regex("(\\A|\\s)((http|https):\\S+)(\\s|\\z)")
+    private val URL_PATTERN = Regex(REPLACE_URL_REGEX)
+
+    fun nullToText(text: CharSequence?): String {
+        if (TextUtils.isEmpty(text)) {
+            return ""
+        }
+        return text.toString()
+    }
+
+    fun getWordCount(s: String?): Int {
+        return s!!.replace(WIDE_CHARACTER, "**").length
+    }
+
+    fun shortyTime(time: String?): String = shortyTime(time, System.currentTimeMillis())
+
+    /** [shortyTime] at [now]. */
+    internal fun shortyTime(time: String?, now: Long): String {
+        if (time.isNullOrEmpty())
+            return ""
+
+        val days = days?.takeIf { now - it.madeAt in 0 until 10 * 60 * 1000 } ?: Days(now).also { days = it }
+        return if (days.today.containsMatchIn(time)) {
+            time.replace(days.today, "今天")
+        } else if (days.yesterday.containsMatchIn(time)) {
+            time.replace(days.yesterday, "昨天")
+        } else if (days.thisYear.containsMatchIn(time)) {
+            time.replace(days.thisYear, "")
+        } else {
+            time
+        }
+    }
+
+    fun shortyTime(date: Date?): String {
+        if (date == null)
+            return " - "
+        return shortyTime(formatDate(date, "yyyy-M-d HH:mm"))
+    }
+
+    fun fromHtmlAndStrip(s: String?): CharSequence {
+        return Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY).toString().replace(' ', ' ').replace('￼', ' ')
+    }
+
+    @Throws(IOException::class)
+    fun copy(src: File, dst: File) {
+        FileInputStream(src).use { input ->
+            FileOutputStream(dst).use { out ->
+                val buf = ByteArray(1024)
+                var len: Int
+                while (input.read(buf).also { len = it } > 0) {
+                    out.write(buf, 0, len)
+                }
+            }
+        }
+    }
+
+    @Throws(IOException::class)
+    fun copy(src: Uri, dst: File) {
+        val input = HiApplication.getAppContext().contentResolver.openInputStream(src)
+            ?: throw FileNotFoundException("Cannot open $src")
+        input.use { FileOutputStream(dst).use { out -> it.copyTo(out) } }
+    }
+
+    fun getImageFileName(prefix: String, mime: String): String {
+
+        val formatter = SimpleDateFormat("yyMMdd_HHmmss", Locale.US)
+        val filename = prefix + "_" + formatter.format(Date())
+
+        val suffix = getImageFileSuffix(mime)
+        return "$filename.$suffix"
+    }
+
+    fun getImageFileSuffix(mime: String): String {
+        var suffix = "jpg"
+        if (mime.lowercase().contains("gif")) {
+            suffix = "gif"
+        } else if (mime.lowercase().contains("png")) {
+            suffix = "png"
+        } else if (mime.lowercase().contains("bmp")) {
+            suffix = "bmp"
+        }
+        return suffix
+    }
+
+    fun formatDate(date: Date): String {
+        return formatDate(date, "yyyy-MM-dd HH:mm:ss")
+    }
+
+    fun formatDate(date: Date, format: String): String {
+        val formatter = SimpleDateFormat(format, Locale.US)
+        return formatter.format(date)
+    }
+
+    fun isInTimeRange(begin: String?, end: String?): Boolean {
+        try {
+            //format hh:mm
+            val bPieces = begin!!.split(":")
+            val bHour = bPieces[0].toInt()
+            val bMinute = bPieces[1].toInt()
+
+            val ePieces = end!!.split(":")
+            val eHour = ePieces[0].toInt()
+            val eMinute = ePieces[1].toInt()
+
+
+            val now = Calendar.getInstance()
+            val beginCal = Calendar.getInstance()
+            val endCal = Calendar.getInstance()
+
+            beginCal.set(Calendar.HOUR_OF_DAY, bHour)
+            beginCal.set(Calendar.MINUTE, bMinute)
+            beginCal.set(Calendar.SECOND, 0)
+            beginCal.set(Calendar.MILLISECOND, 0)
+
+            endCal.set(Calendar.HOUR_OF_DAY, eHour)
+            endCal.set(Calendar.MINUTE, eMinute)
+            endCal.set(Calendar.SECOND, 59)
+            endCal.set(Calendar.MILLISECOND, 999)
+
+            if (endCal.before(beginCal)) {
+                endCal.add(Calendar.DATE, 1)
+            }
+            if (beginCal.after(now)) {
+                beginCal.add(Calendar.DATE, -1)
+                endCal.add(Calendar.DATE, -1)
+            }
+
+            return now.timeInMillis >= beginCal.timeInMillis && now.timeInMillis <= endCal.timeInMillis
+        } catch (e: Exception) {
+            Logger.e(e)
+            return false
+        }
+    }
+
+    fun textToHtmlConvertingURLsToLinks(text: String?): String {
+        return nullToText(text).replace(
+            BARE_LINK,
+            "\$1<a href=\"\$2\">\$2</a>\$4",
+        )
+    }
+
+    /**
+     * Where copies of images being shared go: the only cache directory the file provider shares
+     * (provider_paths.xml, TD-04). Null if external storage is unavailable.
+     */
+    fun getShareDir(): File? {
+        val cache = HiApplication.getAppContext().externalCacheDir
+            ?: return null
+        val share = File(cache, SHARE_DIR)
+        if (!share.exists())
+            share.mkdirs()
+        return share
+    }
+
+    /**
+     * Deletes shared copies more than a day old. The app that received one may read it long after the
+     * viewer closed, so newer copies stay (TD-39).
+     */
+    fun cleanShareTempFiles() {
+        val destFile = getShareDir()
+        if (destFile != null && destFile.exists() && destFile.isDirectory && destFile.canWrite()) {
+            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000
+            val files = destFile.listFiles(FilenameFilter { _, filename -> filename.startsWith(Constants.FILE_SHARE_PREFIX) })
+            if (files != null) {
+                for (f in files) {
+                    if (f.lastModified() < cutoff)
+                        f.delete()
+                }
+            }
+        }
+    }
+
+    /**
+     * Deletes what uploads left in the upload directory more than a day ago. An upload in progress
+     * made its files moments ago, so they stay (TD-17).
+     */
+    fun cleanTempUploadFiles() {
+        try {
+            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000
+            for (f in getUploadDir().listFiles().orEmpty()) {
+                if (f.lastModified() < cutoff)
+                    deleteDir(f)
+            }
+        } catch (ignored: Exception) {
+        }
+    }
+
+    fun cleanPictures() {
+        try {
+            val destFile = HiApplication.getAppContext().getExternalFilesDir("Pictures")
+            if (destFile != null && destFile.exists() && destFile.isDirectory) {
+                for (f in destFile.listFiles().orEmpty()) {
+                    f.delete()
+                }
+            }
+        } catch (e: Exception) {
+            Logger.e(e)
+        }
+    }
+
+    fun deleteDir(file: File?): Boolean = file != null && file.exists() && file.deleteRecursively()
+
+    /**
+     * Empties `client`'s HTTP cache through the cache itself, which stays usable; deleting its
+     * directory under the open cache left the client with entries whose files were gone (TD-39).
+     */
+    @Throws(IOException::class)
+    fun clearOkhttpCache(client: OkHttpClient) {
+        val cache = client.cache
+        cache?.evictAll()
+    }
+
+    /**
+     * Empties Glide's disk cache through Glide, and deletes what else is in the external cache, except Glide's folder,
+     * which Glide keeps using, and the shared copies, which another app may still be reading.
+     */
+    @WorkerThread
+    fun clearExternalCache() {
+        try {
+            Glide.get(HiApplication.getAppContext()).clearDiskCache()
+            ImageContainer.clear()
+            HiApplication.getAppContext().externalCacheDir?.listFiles()?.forEach {
+                if (it.name != DiskCache.Factory.DEFAULT_DISK_CACHE_DIR && it.name != SHARE_DIR) it.deleteRecursively()
+            }
+        } catch (ignored: Exception) {
+        }
+    }
+
+    fun isFromGooglePlay(context: Context): Boolean {
+        try {
+            @Suppress("DEPRECATION")
+            val installer = context.packageManager
+                .getInstallerPackageName(context.packageName)
+            return "com.android.vending" == installer
+        } catch (ignored: Throwable) {
+        }
+        return false
+    }
+
+
+    fun toSizeText(fileSize: Long): String {
+        val df = DecimalFormat("#.#")
+        if (fileSize > 1024 * 1024) {
+            return df.format(fileSize * 1.0 / 1024 / 1024) + " MB"
+        }
+        return df.format(fileSize * 1.0 / 1024) + " KB"
+    }
+
+    fun toCountText(countText: String): String {
+        if (countText.length > 5 &&
+            countText.isDigitsOnly()
+        ) {
+            val count = countText.toLongOrNull() ?: return countText
+            if (count > 99999) {
+                val df = DecimalFormat("#.#")
+                return df.format(count * 1.0 / 10000) + "万"
+            }
+        }
+        return countText
+    }
+
+    fun replaceUrlWithTag(content: String?): String? {
+        if (!content.isNullOrEmpty() && !content.contains("[/")) {
+            return content.replace(URL_PATTERN, "[url]\$1[/url]")
+        }
+        return content
+    }
+
+    fun getMiddleString(source: String, start: String, end: String?): String {
+        var startIdx = source.indexOf(start)
+        if (startIdx == -1)
+            return ""
+        startIdx += start.length
+        var endIdx: Int
+        if (end.isNullOrEmpty()) {
+            endIdx = source.length
+        } else {
+            endIdx = source.indexOf(end, startIdx)
+            if (endIdx == -1) {
+                endIdx = source.length
+            }
+        }
+
+        if (endIdx == -1 || endIdx <= startIdx) {
+            return ""
+        }
+        return source.substring(startIdx, endIdx)
+    }
+
+    @Suppress("TrimLambda")
+    @JvmStatic
+    fun parseInt(s: String?): Int {
+        return try {
+            // As Java's String.trim(): control characters and spaces only. Kotlin's trim() would also take
+            // no-break and other Unicode spaces, so "12 " would read as 12 instead of 0.
+            s!!.trim { it <= ' ' }.toInt()
+        } catch (e: Exception) {
+            0
+        }
+    }
+
+    fun download(ctx: Context, okHttpHelper: OkHttpHelper, url: String?, filename: String?) {
+        // Only the forum itself gets the login cookie (TD-01).
+        val forumUrl = HiUtils.isForumUrl(url)
+        val authCookie = if (forumUrl) okHttpHelper.getAuthCookie(url!!) else null
+
+        if (url.isNullOrEmpty() || filename.isNullOrEmpty() ||
+            (forumUrl && authCookie.isNullOrEmpty())
+        ) {
+            UIUtils.toast("下载信息不完整，无法进行下载")
+            return
+        }
+
+        if (UIUtils.askForStoragePermission(ctx)) {
+            return
+        }
+
+        if (DownloadManagerResolver.resolve(ctx)) {
+            val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val req = DownloadManager.Request(url.toUri())
+            req.addRequestHeader("User-agent", HiUtils.getUserAgent())
+            if (forumUrl) {
+                req.addRequestHeader("Cookie", "cdb_auth=$authCookie")
+            }
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+            if (filename.lowercase().endsWith(".apk"))
+                req.setMimeType("application/vnd.android.package-archive")
+            dm.enqueue(req)
+        }
+    }
+
+    @Throws(IOException::class)
+    fun readFromAssets(context: Context, filename: String): String {
+        return buildString {
+            context.assets.open(filename).bufferedReader().forEachLine { append(it).append("\n") }
+        }
+    }
+
+    @Throws(IOException::class)
+    fun readFileContent(file: File): String {
+        BufferedReader(FileReader(file)).use { reader ->
+            val sb = StringBuilder()
+            var line = reader.readLine()
+            while (line != null) {
+                sb.append(line).append(System.lineSeparator())
+                line = reader.readLine()
+            }
+            return sb.toString()
+        }
+    }
+
+    fun getDeviceInfo(): String {
+        val sb = StringBuilder()
+        sb.append("设备名称 : ")
+        val manufacturer = Build.MANUFACTURER
+        val model = Build.MODEL
+        if (model.lowercase().startsWith(manufacturer.lowercase())) {
+            sb.append(model)
+        } else {
+            sb.append(manufacturer).append(" ").append(model)
+        }
+        sb.append("\n")
+        sb.append("内存限制 : ").append(toSizeText(Runtime.getRuntime().maxMemory())).append("\n")
+        sb.append("系统版本 : ").append(Build.VERSION.RELEASE).append("\n")
+        sb.append("客户端版本 : ").append(HiApplication.getAppVersion()).append("\n")
+        return sb.toString()
+    }
+
+    fun getRingtoneTitle(context: Context, uri: Uri?): String {
+        try {
+            if (uri == null || TextUtils.isEmpty(uri.toString())) {
+                return "无"
+            }
+            val ringtone = RingtoneManager.getRingtone(context, uri)
+            return ringtone.getTitle(context)
+        } catch (e: Exception) {
+            return "-"
+        }
+    }
+
+    @Throws(UnsupportedEncodingException::class, NoSuchAlgorithmException::class)
+    fun md5(content: String): String {
+        val hash: ByteArray = MessageDigest.getInstance("MD5").digest(content.toByteArray(Charsets.UTF_8))
+
+        val hex = StringBuilder(hash.size * 2)
+        for (b in hash) {
+            if ((b.toInt() and 0xFF) < 0x10) {
+                hex.append("0")
+            }
+            hex.append(Integer.toHexString(b.toInt() and 0xFF))
+        }
+        return hex.toString()
+    }
+
+    fun isDestroyed(activity: Activity?): Boolean {
+        if (activity == null)
+            return true
+        return activity.isDestroyed || activity.isFinishing
+    }
+
+    fun getCircleBitmap(bitmap: Bitmap): Bitmap {
+        val output: Bitmap
+        val srcRect: Rect
+        val dstRect: Rect
+        val r: Float
+        val width = bitmap.width
+        val height = bitmap.height
+
+        if (width > height) {
+            output = createBitmap(height, height)
+            val left = (width - height) / 2
+            val right = left + height
+            srcRect = Rect(left, 0, right, height)
+            dstRect = Rect(0, 0, height, height)
+            r = (height / 2).toFloat()
+        } else {
+            output = createBitmap(width, width)
+            val top = (height - width) / 2
+            val bottom = top + width
+            srcRect = Rect(0, top, width, bottom)
+            dstRect = Rect(0, 0, width, width)
+            r = (width / 2).toFloat()
+        }
+
+        val canvas = Canvas(output)
+
+        val color = 0xff424242.toInt()
+        val paint = Paint()
+
+        paint.isAntiAlias = true
+        canvas.drawARGB(0, 0, 0, 0)
+        paint.color = color
+        canvas.drawCircle(r, r, r, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(bitmap, srcRect, dstRect, paint)
+
+        bitmap.recycle()
+
+        return output
+    }
+
+    fun getBitmapConfig(): Bitmap.Config {
+        return if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Bitmap.Config.ARGB_8888
+        } else {
+            Bitmap.Config.HARDWARE
+        }
+    }
+
+    fun getStackTrace(e: Throwable): String {
+        val sw = StringWriter()
+        val pw = PrintWriter(sw)
+        e.printStackTrace(pw)
+        return sw.toString()
+    }
+
+    fun getFilesSubDir(subDir: String): File {
+        val filesDir = HiApplication.getAppContext().filesDir
+        val subCacheDir = File(filesDir, subDir)
+        if (!subCacheDir.exists()) {
+            subCacheDir.mkdirs()
+        }
+        return subCacheDir
+    }
+
+    fun getFontsDir(): File {
+        return getFilesSubDir("fonts")
+    }
+
+    fun getLogsDir(): File {
+        return getFilesSubDir("logs")
+    }
+
+    fun getUploadDir(): File {
+        return getFilesSubDir("upload")
+    }
+
+    fun saveCrashLog(t: Throwable?) {
+        try {
+            val dateTime = formatDate(Date(), "yyyyMMdd-HHmmss")
+            val logFile = File(getLogsDir(), "crash-$dateTime.log")
+            // CrashReport.parse reads these header lines back to fill in the crash form (docs/feedback.md).
+            logFile.writeText(
+                getDeviceInfo() +
+                    "构建号 : " + BuildConfig.VERSION_CODE + "\n" +
+                    "渠道 : " + BuildConfig.CHANNEL + "\n" +
+                    System.lineSeparator() + (t?.let(::getStackTrace) ?: ""),
+            )
+        } catch (e: Exception) {
+            Logger.e(e)
+        }
+    }
+
+}
