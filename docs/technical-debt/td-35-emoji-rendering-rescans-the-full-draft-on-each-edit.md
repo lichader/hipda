@@ -14,4 +14,4 @@ Source: `EmojiEditText` and `EmojiHandler.addEmojis()` in the `emoji` module (re
 
 **Update 2026-12-13 (re-check against `43d64916`):** still open. On each edit `PostTextBox.onTextChanged()` still rescans the whole draft twice: `SmileySpans.update()` for the smileys and `drawImages()` for the image blocks. Each scan is linear and checks a character against the smileys' first characters before matching, so the cost is small; nobody has measured a slow draft. Measure typing in a long smiley-heavy draft before changing it.
 
-[Review context, evidence definitions, and priorities](README.md).
+[Index, evidence definitions and priorities](README.md).
