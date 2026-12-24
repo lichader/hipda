@@ -47,7 +47,6 @@ class HiSettingsHelper {
 
     private var mMaxPostsInPage = 0
     private var mLastForumId = 0
-    private var mErrorReportMode = false
 
     private var mNotiTaskEnabled = false
 
@@ -97,7 +96,6 @@ class HiSettingsHelper {
         getDarkThemeFromPref()
         getFontFromPref()
         getLastForumIdFromPerf()
-        isErrorReportModeFromPref()
         getForumsFromPref()
         isNotiTaskEnabledFromPref()
         getForumServerFromPref()
@@ -323,18 +321,6 @@ class HiSettingsHelper {
         }
         mForums = forums
         return mForums
-    }
-
-    var isErrorReportMode: Boolean
-        get() = mErrorReportMode
-        set(errorReportMode) {
-            mErrorReportMode = errorReportMode
-            mSharedPref.edit { putBoolean(PERF_ERROR_REPORT_MODE, errorReportMode) }
-        }
-
-    private fun isErrorReportModeFromPref(): Boolean {
-        mErrorReportMode = mSharedPref.getBoolean(PERF_ERROR_REPORT_MODE, false)
-        return mErrorReportMode
     }
 
     var isNotiTaskEnabled: Boolean
@@ -567,7 +553,6 @@ class HiSettingsHelper {
         const val PERF_FORUMS = "PERF_FORUMS2"
         const val PERF_MAX_POSTS_IN_PAGE = "PERF_MAX_POSTS_IN_PAGE"
         const val PERF_LAST_FORUM_ID = "PERF_LAST_FORUM_ID"
-        const val PERF_ERROR_REPORT_MODE = "PERF_ERROR_REPORT_MODE"
         const val PERF_INSTALLED_VERSION = "PERF_INSTALLED_VERSION"
         const val PERF_NOTI_TASK_ENABLED = "PERF_NOTI_TASK_ENABLED"
         const val PERF_NOTI_JOB_LAST_TIME = "PERF_NOTI_JOB_LAST_TIME"

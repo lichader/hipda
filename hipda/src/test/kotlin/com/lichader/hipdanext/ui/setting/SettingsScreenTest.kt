@@ -113,7 +113,7 @@ class SettingsScreenTest {
                     "免打扰", "免打扰时段", "开始", "结束",
                 ),
                 "图片与缓存" to listOf("图片缓存大小", "清除缓存", "清除图片缓存"),
-                "其它" to listOf("换手机", "导出与导入设置", "把这台手机上的设置做成文件，在新手机上导入", "调试功能", "论坛服务器", "排错调试模式", "应用错误日志"),
+                "其它" to listOf("换手机", "导出与导入设置", "把这台手机上的设置做成文件，在新手机上导入", "调试功能", "论坛服务器", "应用错误日志"),
                 "关于 HiPDA Next" to listOf("维护者 ：lichader\n原作者 ：绿皮怪兽", "更新记录", "感谢"),
             )
             for ((page, options) in pages) {
@@ -157,11 +157,6 @@ class SettingsScreenTest {
             assertTrue(prefs.getBoolean(HiSettingsHelper.PERF_NOTI_SILENT_MODE, false))
             row("开始").assertIsEnabled()
             row("结束").assertIsEnabled()
-            back(scenario)
-
-            open("其它")
-            row("排错调试模式").performClick()
-            assertTrue(prefs.getBoolean(HiSettingsHelper.PERF_ERROR_REPORT_MODE, false))
             back(scenario)
 
             row("自动检查更新").assertIsOn().performClick()

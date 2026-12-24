@@ -16,7 +16,6 @@ class ImageInfo(val url: String?) {
     private var mMime: String? = null
     private var mProgress = 0
     private var mStatus = IDLE
-    private var mMessage: String? = null
 
     fun setHeight(height: Int) {
         mHeight = height
@@ -81,13 +80,6 @@ class ImageInfo(val url: String?) {
         if (status != SUCCESS && isSuccess)
             return
         mStatus = status
-    }
-
-    val message: String?
-        get() = mMessage
-
-    fun setMessage(message: String?) {
-        mMessage = message
     }
 
     companion object {
