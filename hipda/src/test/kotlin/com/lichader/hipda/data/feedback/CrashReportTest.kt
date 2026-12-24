@@ -71,7 +71,7 @@ class CrashReportTest {
     fun theCrashFormIsFilledIn() {
         val url = CrashReport.parse(log).issueUrl()
 
-        assertTrue(url, url.startsWith("https://github.com/lichader/hipda-next/issues/new?template=crash.yml&"))
+        assertTrue(url, url.startsWith("https://github.com/lichader/hipda/issues/new?template=crash.yml&"))
         assertFalse("spaces are %20, not +", url.contains("+"))
         val params = params(url)
         assertEquals("2-alpha.1360+abc1234", params["version"])

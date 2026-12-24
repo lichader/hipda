@@ -49,12 +49,12 @@ data class SettingsFile(
 class InvalidSettingsFileException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * The settings file's JSON: `{"app": "hipda-next", "version": 1, "exported": …, "settings": {…}}`. A file of a newer
+ * The settings file's JSON: `{"app": "hipda", "version": 1, "exported": …, "settings": {…}}`. A file of a newer
  * version is read too: what this version doesn't know, and values it can't take, are left out.
  */
 object SettingsFileFormat {
 
-    const val APP = "hipda-next"
+    const val APP = "hipda"
     const val VERSION = 1
 
     /** The longest file read: an exported one is a few hundred bytes. */

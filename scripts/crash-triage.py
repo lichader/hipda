@@ -113,13 +113,10 @@ def fenced(text):
 def mapping(repo, build, directory):
     """The path of the build's R8 mapping, or None if there is none."""
     if build["channel"] == "release":
-        # Releases up to 4 were HiPDA Next, whose files were named hipda-next-N.
-        for name in (f"hipda-{build['number']}-mapping.txt", f"hipda-next-{build['number']}-mapping.txt"):
-            result = gh("release", "download", f"v{build['number']}", "--repo", repo, "--pattern", name,
-                        "--dir", directory, check=False)
-            if result.returncode == 0:
-                return os.path.join(directory, name)
-        return None
+        name = f"hipda-{build['number']}-mapping.txt"
+        result = gh("release", "download", f"v{build['number']}", "--repo", repo, "--pattern", name,
+                    "--dir", directory, check=False)
+        return os.path.join(directory, name) if result.returncode == 0 else None
     found = gh("api", f"repos/{repo}/actions/artifacts?name=mapping-{build['commit']}&per_page=100",
                "--jq", "[.artifacts[] | select(.expired | not) | .id] | first // empty").stdout.strip()
     if not found:

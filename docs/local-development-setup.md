@@ -9,8 +9,8 @@ This guide covers building, installing, and checking HiPDA Neo on your own machi
 On Linux (x86_64) or macOS, [scripts/bootstrap.sh](../scripts/bootstrap.sh) does steps 1 to 4 for you:
 
 ```sh
-git clone https://github.com/lichader/hipda-next.git
-cd hipda-next
+git clone https://github.com/lichader/hipda.git
+cd hipda
 scripts/bootstrap.sh              # JDK 21, Android SDK, local.properties, then a debug build
 scripts/bootstrap.sh --emulator   # the same, plus the emulator and two virtual devices (about 10 GB)
 ```
@@ -79,8 +79,8 @@ From command-line tools 23.0, the `android` CLI replaces `sdkmanager` and writes
 ## 3. Clone and Configure the Project
 
 ```sh
-git clone https://github.com/lichader/hipda-next.git
-cd hipda-next
+git clone https://github.com/lichader/hipda.git
+cd hipda
 ```
 
 Create `local.properties` in the repository root so Gradle can find the SDK. The file is ignored by Git.

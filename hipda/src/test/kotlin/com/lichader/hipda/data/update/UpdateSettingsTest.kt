@@ -17,8 +17,8 @@ class UpdateSettingsTest {
 
     @Test
     fun theChannelsReadTheirFixedAddresses() {
-        assertEquals("https://github.com/lichader/hipda-next/releases/latest/download/update.json", UpdateChannel.RELEASE.manifestUrl)
-        assertEquals("https://github.com/lichader/hipda-next/releases/download/alpha/update.json", UpdateChannel.ALPHA.manifestUrl)
+        assertEquals("https://github.com/lichader/hipda/releases/latest/download/update.json", UpdateChannel.RELEASE.manifestUrl)
+        assertEquals("https://github.com/lichader/hipda/releases/download/alpha/update.json", UpdateChannel.ALPHA.manifestUrl)
     }
 
     @Test

@@ -25,7 +25,7 @@ Two [issue forms](https://docs.github.com/en/communities/using-templates-to-enco
 GitHub fills issue-form fields from query parameters named after their ids, and applies the form's labels. The app opens, for example:
 
 ```
-https://github.com/lichader/hipda-next/issues/new?template=crash.yml&title=…&version=2-alpha.1360%2Babc1234&build=1360&channel=alpha&android=17&device=Pixel%2011%20Pro%20Fold&stacktrace=…
+https://github.com/lichader/hipda/issues/new?template=crash.yml&title=…&version=2-alpha.1360%2Babc1234&build=1360&channel=alpha&android=17&device=Pixel%2011%20Pro%20Fold&stacktrace=…
 ```
 
 A user who isn't signed in is asked to sign in first, then GitHub returns to the filled form.

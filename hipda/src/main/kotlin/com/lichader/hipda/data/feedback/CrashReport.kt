@@ -58,7 +58,7 @@ class CrashReport(val build: BuildInfo, stackTrace: String) {
         /** The frames each exception in the chain keeps, the app's own first. */
         const val MAX_FRAMES = 15
 
-        private const val NEW_ISSUE = "https://github.com/lichader/hipda-next/issues/new"
+        private const val NEW_ISSUE = "https://github.com/lichader/hipda/issues/new"
         private const val APP_FRAME = "at com.lichader.hipda."
         private val FRAME = Regex("^\\s+at ")
         private val URL = Regex("(https?://[^\\s/?#]+)([^\\s?#]*)\\S*")

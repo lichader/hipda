@@ -21,7 +21,7 @@ class SettingsFileFormatTest {
         keywords = listOf("代购", "抽奖"),
     )
 
-    private fun file(settings: String, version: String = "1") = """{"app":"hipda-next","version":$version,"settings":$settings}"""
+    private fun file(settings: String, version: String = "1") = """{"app":"hipda","version":$version,"settings":$settings}"""
 
     private fun invalid(text: String) {
         assertThrows(InvalidSettingsFileException::class.java) { SettingsFileFormat.read(text) }
@@ -38,10 +38,10 @@ class SettingsFileFormatTest {
         invalid("not json")
         invalid("[1, 2]")
         invalid("""{"app":"other","version":1,"settings":{"forums":[2]}}""")
-        invalid("""{"app":"hipda-next","settings":{"forums":[2]}}""")
+        invalid("""{"app":"hipda","settings":{"forums":[2]}}""")
         invalid(file("""{"forums":[2]}""", version = "0"))
         invalid(file("""{"forums":[2]}""", version = "\"1\""))
-        invalid("""{"app":"hipda-next","version":1}""")
+        invalid("""{"app":"hipda","version":1}""")
         invalid(file("{}"))
         invalid(file("""{"forums":[999],"keywords":[]}"""))
     }

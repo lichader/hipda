@@ -27,8 +27,8 @@ Releases are numbered with whole numbers, 1, 2, 3, as Chrome does: each release 
 
 Each channel's release carries a small `update.json` next to its APK. The app reads it from a fixed address, which GitHub redirects to the right release, with no API call and no login:
 
-- Release: `https://github.com/lichader/hipda-next/releases/latest/download/update.json`
-- Alpha: `https://github.com/lichader/hipda-next/releases/download/alpha/update.json`
+- Release: `https://github.com/lichader/hipda/releases/latest/download/update.json`
+- Alpha: `https://github.com/lichader/hipda/releases/download/alpha/update.json`
 
 ```json
 {

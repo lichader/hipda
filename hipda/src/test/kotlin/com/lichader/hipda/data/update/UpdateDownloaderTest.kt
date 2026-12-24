@@ -69,11 +69,11 @@ class UpdateDownloaderTest {
     @Test
     fun theApkIsNextToUpdateJson() {
         assertEquals(
-            "https://github.com/lichader/hipda-next/releases/download/alpha/hipda-alpha.apk",
+            "https://github.com/lichader/hipda/releases/download/alpha/hipda-alpha.apk",
             UpdateChannel.ALPHA.apkUrl("hipda-alpha.apk"),
         )
         assertEquals(
-            "https://github.com/lichader/hipda-next/releases/latest/download/hipda-2.apk",
+            "https://github.com/lichader/hipda/releases/latest/download/hipda-2.apk",
             UpdateChannel.RELEASE.apkUrl("hipda-2.apk"),
         )
     }

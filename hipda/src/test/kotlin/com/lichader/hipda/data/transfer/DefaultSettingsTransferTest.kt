@@ -89,7 +89,7 @@ class DefaultSettingsTransferTest {
         assertEquals("HiPDA Neo 设置 2026-12-10.json", file.name)
         assertEquals(File(context.cacheDir, DefaultSettingsTransfer.EXPORT_DIR), file.parentFile)
         val json = JSONObject(file.readText())
-        assertEquals("hipda-next", json.getString("app"))
+        assertEquals("hipda", json.getString("app"))
         assertEquals(1, json.getInt("version"))
         assertTrue(json.getString("exported").startsWith("2026-12-10T09:30:00"))
     }

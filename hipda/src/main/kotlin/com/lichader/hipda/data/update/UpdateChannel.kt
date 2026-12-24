@@ -2,7 +2,7 @@ package com.lichader.hipda.data.update
 
 import com.lichader.hipda.BuildConfig
 
-private const val RELEASES = "https://github.com/lichader/hipda-next/releases"
+private const val RELEASES = "https://github.com/lichader/hipda/releases"
 
 /**
  * The app's update channels (docs/update-channels.md). Each channel's GitHub release carries an update.json, read

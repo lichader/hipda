@@ -78,7 +78,7 @@ class CrashReportingTest {
             assertFalse("the question closes", shown("上次意外退出"))
 
             val url = openedUrl()
-            assertEquals("/lichader/hipda-next/issues/new", url.path)
+            assertEquals("/lichader/hipda/issues/new", url.path)
             assertEquals("crash.yml", url.getQueryParameter("template"))
             assertEquals("1360", url.getQueryParameter("build"))
             assertTrue(url.getQueryParameter("stacktrace")!!.startsWith("java.lang.IllegalStateException: test"))
