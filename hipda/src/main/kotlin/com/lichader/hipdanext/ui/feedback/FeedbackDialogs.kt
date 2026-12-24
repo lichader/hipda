@@ -50,7 +50,7 @@ fun CrashQuestionDialog(report: CrashReport, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("应用上次意外退出") },
-        text = { Text("HiPDA Next 上次意外退出，报告这个问题可以帮助修复它。\n\n报告会在 GitHub 打开一个填好的问题表单，提交前可以看到并修改全部内容。") },
+        text = { Text("HiPDA Neo 上次意外退出，报告这个问题可以帮助修复它。\n\n报告会在 GitHub 打开一个填好的问题表单，提交前可以看到并修改全部内容。") },
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()
@@ -61,7 +61,7 @@ fun CrashQuestionDialog(report: CrashReport, onDismiss: () -> Unit) {
             Row {
                 TextButton(onClick = {
                     onDismiss()
-                    copy(context, "HiPDA Next 崩溃报告", report.text(), "报告已复制")
+                    copy(context, "HiPDA Neo 崩溃报告", report.text(), "报告已复制")
                 }) { Text("复制报告") }
                 TextButton(onClick = onDismiss) { Text("不用了") }
             }
@@ -136,7 +136,7 @@ fun CrashLogDialog(log: OpenedLog, onDismiss: () -> Unit) {
             Row {
                 TextButton(onClick = {
                     onDismiss()
-                    copy(context, "HiPDA Next 错误日志", log.content, "内容已复制")
+                    copy(context, "HiPDA Neo 错误日志", log.content, "内容已复制")
                 }) { Text("复制") }
                 TextButton(onClick = onDismiss) { Text("关闭") }
             }

@@ -1,14 +1,14 @@
-# HiPDA Next fills this form in after a crash, through the URL's query parameters named after the field ids
+# HiPDA Neo fills this form in after a crash, through the URL's query parameters named after the field ids
 # (docs/feedback.md). Keep the ids as they are: the app depends on them.
 name: 崩溃报告
-description: HiPDA Next 意外退出后，由应用填写
+description: HiPDA Neo 意外退出后，由应用填写
 title: "[崩溃] "
 labels: ["crash"]
 body:
   - type: markdown
     attributes:
       value: |
-        这个表单通常由 HiPDA Next 在崩溃后自动填写。issue 是公开的：提交前请检查内容，不要填写用户名、密码、cookie 或帖子内容。
+        这个表单通常由 HiPDA Neo 在崩溃后自动填写。issue 是公开的：提交前请检查内容，不要填写用户名、密码、cookie 或帖子内容。
   - type: input
     id: version
     attributes:

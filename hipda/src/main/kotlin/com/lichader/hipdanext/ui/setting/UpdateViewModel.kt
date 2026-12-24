@@ -79,12 +79,12 @@ class UpdateViewModel @Inject constructor(
         _offer.value = null
     }
 
-    /** Whether the user lets HiPDA Next install apps, which updating needs. */
+    /** Whether the user lets HiPDA Neo install apps, which updating needs. */
     fun canInstall(): Boolean = installer.canInstall()
 
     /**
      * Downloads, checks and installs [update]. Returns false, and keeps [update] for [resumeInstall], if the user
-     * must first let HiPDA Next install apps.
+     * must first let HiPDA Neo install apps.
      */
     fun install(update: UpdateCheck.Available): Boolean {
         if (!installer.canInstall()) {
@@ -119,7 +119,7 @@ class UpdateViewModel @Inject constructor(
         return true
     }
 
-    /** Installs the update that waited for the user to let HiPDA Next install apps, if there is one. */
+    /** Installs the update that waited for the user to let HiPDA Neo install apps, if there is one. */
     fun resumeInstall() {
         val update = awaitingPermission ?: return
         awaitingPermission = null

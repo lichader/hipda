@@ -61,14 +61,14 @@ class SettingsTransferViewModelTest {
 
     @Test
     fun theSheetListsEachGroupTheFileHolds() {
-        transfer.file = ImportedFile("HiPDA Next 设置 2026-12-10", file)
+        transfer.file = ImportedFile("HiPDA Neo 设置 2026-12-10", file)
         val model = SettingsTransferViewModel(transfer, account)
 
         model.read(uri)
 
         assertEquals(
             ImportPreview(
-                "HiPDA Next 设置 2026-12-10",
+                "HiPDA Neo 设置 2026-12-10",
                 listOf(
                     ImportRow("版面", "Discovery、Buy & Sell、Geek Talks"),
                     ImportRow("外观与字号", "跟随系统 · 112% · 霞鹜文楷 轻便版（会重新下载）"),
@@ -136,7 +136,7 @@ class SettingsTransferViewModelTest {
         val model = SettingsTransferViewModel(transfer, account)
 
         model.read(uri)
-        assertEquals(TransferState(error = "这不是 HiPDA Next 的设置文件"), model.state.value)
+        assertEquals(TransferState(error = "这不是 HiPDA Neo 的设置文件"), model.state.value)
         model.clearError()
         assertEquals(TransferState(), model.state.value)
         model.read(null)

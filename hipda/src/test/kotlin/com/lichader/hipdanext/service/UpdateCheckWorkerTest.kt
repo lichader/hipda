@@ -70,7 +70,7 @@ class UpdateCheckWorkerTest {
 
         assertEquals(ListenableWorker.Result.success(), runWorker(installed = 1351))
         val posted = notifications.allNotifications.single()
-        assertEquals("HiPDA Next 有新版本", shadowOf(posted).contentTitle)
+        assertEquals("HiPDA Neo 有新版本", shadowOf(posted).contentTitle)
         assertEquals("正式版 2，点击查看", shadowOf(posted).contentText)
         assertTrue(shadowOf(posted.contentIntent).savedIntent.getBooleanExtra(SettingActivity.EXTRA_CHECK_UPDATE, false))
         assertEquals(1360, settings.notifiedVersionCode)

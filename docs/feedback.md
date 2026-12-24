@@ -35,7 +35,7 @@ A user who isn't signed in is asked to sign in first, then GitHub returns to the
 ### After a crash
 
 1. The crash handler only saves the log. It does nothing more: the process is dying, so it can't open dialogs or use the network.
-2. On the next launch, if there is a crash log from the last seven days newer than the last one handled, the app asks: 「HiPDA Next 上次意外退出，报告这个问题可以帮助修复它。」 It offers three buttons:
+2. On the next launch, if there is a crash log from the last seven days newer than the last one handled, the app asks: 「HiPDA Neo 上次意外退出，报告这个问题可以帮助修复它。」 It offers three buttons:
    - 报告, which opens the browser at the filled crash form;
    - 复制报告, which copies the same text;
    - 不用了.

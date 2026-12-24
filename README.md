@@ -1,8 +1,8 @@
-# HiPDA Next
+# HiPDA Neo
 
 **HiPDA 论坛的非官方 Android 客户端**
 
-HiPDA Next 是 [HiPDA 论坛](https://www.4d4y.com/forum/)的非官方 Android 客户端，从 HiPDA·NG 分叉而来，继续维护。界面用 Jetpack Compose 和 Material 3 Expressive 重新做过，以帖子内容为主，打开快、滑动顺；同时尽量少给论坛服务器添负担：不批量预读，加载失败也不在后台反复重试。
+HiPDA Neo 是 [HiPDA 论坛](https://www.4d4y.com/forum/)的非官方 Android 客户端，从 HiPDA·NG 分叉而来，继续维护。界面用 Jetpack Compose 和 Material 3 Expressive 重新做过，以帖子内容为主，打开快、滑动顺；同时尽量少给论坛服务器添负担：不批量预读，加载失败也不在后台反复重试。
 
 <table>
   <tr>
@@ -39,7 +39,7 @@ HiPDA Next 是 [HiPDA 论坛](https://www.4d4y.com/forum/)的非官方 Android �
 - **测试版**：每次代码合并后自动构建，在 [alpha 预发布](https://github.com/lichader/hipda-next/releases/tag/alpha)下载 `hipda-next-alpha.apk`，比正式版新，也可能不太稳定。
 - 装好以后可以在设置里检查更新、选择正式版或测试版，并每天自动检查；有新版本时在应用内下载并安装。
 
-支持 Android 7.0 及以上。HiPDA Next 是一个新的应用，可以和旧版 HiPDA 同时安装，需要重新登录。更新托管在 GitHub 上，在部分网络下可能较慢。
+支持 Android 7.0 及以上。HiPDA Neo 是一个新的应用，可以和旧版 HiPDA 同时安装，需要重新登录。更新托管在 GitHub 上，在部分网络下可能较慢。
 
 ## 功能
 

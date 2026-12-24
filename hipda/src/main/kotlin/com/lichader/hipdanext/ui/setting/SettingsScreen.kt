@@ -262,7 +262,7 @@ private fun HomePage(
             ActionRow("意见反馈", "在 GitHub 报告问题或提出建议", R.drawable.ic_feedback) { onAction(SettingsAction.Feedback) }
             val context = LocalContext.current
             LinkRow(
-                "关于 HiPDA Next",
+                "关于 HiPDA Neo",
                 HiApplication.getAppVersion() + if (Utils.isFromGooglePlay(context)) " (Google Play)" else "",
                 SettingsPage.About.icon,
                 selected = selected == SettingsPage.About,

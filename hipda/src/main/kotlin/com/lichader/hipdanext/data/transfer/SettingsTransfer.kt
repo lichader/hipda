@@ -97,7 +97,7 @@ class DefaultSettingsTransfer @Inject constructor(
             // Only the newest file stays.
             dir.listFiles()?.forEach { it.delete() }
             if (!dir.isDirectory && !dir.mkdirs()) throw IOException("can't make $dir")
-            File(dir, "HiPDA Next 设置 ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(date)}.json")
+            File(dir, "HiPDA Neo 设置 ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(date)}.json")
                 .also { it.writeText(text) }
         }
     }

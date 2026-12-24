@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="default_tail_text">"HiPDA Next"</string>
+    <string name="default_tail_text">"HiPDA Neo"</string>
     <string name="default_tail_url">"https://www.4d4y.com/forum/viewthread.php?tid=1579403"</string>
 
     <integer name="defaultAnimTime">200</integer>

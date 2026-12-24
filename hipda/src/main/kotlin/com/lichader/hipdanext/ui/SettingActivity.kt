@@ -82,9 +82,9 @@ class SettingActivity : AppCompatActivity() {
     private val feedback: FeedbackViewModel by viewModels()
     private var firstResume = true
 
-    // Returns from the system setting that lets HiPDA Next install apps.
+    // Returns from the system setting that lets HiPDA Neo install apps.
     private val installPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (updates.canInstall()) updates.resumeInstall() else UIUtils.toast("没有允许 HiPDA Next 安装应用，无法更新")
+        if (updates.canInstall()) updates.resumeInstall() else UIUtils.toast("没有允许 HiPDA Neo 安装应用，无法更新")
     }
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -290,8 +290,8 @@ class SettingActivity : AppCompatActivity() {
 
     private fun install(available: UpdateCheck.Available) {
         if (updates.install(available) || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        // Android asks once whether HiPDA Next may install apps; the install carries on when the user comes back.
-        UIUtils.toast("请允许 HiPDA Next 安装应用，然后返回")
+        // Android asks once whether HiPDA Neo may install apps; the install carries on when the user comes back.
+        UIUtils.toast("请允许 HiPDA Neo 安装应用，然后返回")
         installPermission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
     }
 

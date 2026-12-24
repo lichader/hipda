@@ -232,7 +232,7 @@ private fun AutostartCard(onAction: (SettingsAction) -> Unit) {
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("关掉应用后可能收不到通知", style = MaterialTheme.typography.titleSmallEmphasized)
-            Text("这台手机要允许 HiPDA Next 自启动，才能在后台检查新消息。", style = MaterialTheme.typography.bodyMedium)
+            Text("这台手机要允许 HiPDA Neo 自启动，才能在后台检查新消息。", style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { onAction(SettingsAction.OpenAutostart) },

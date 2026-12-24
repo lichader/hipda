@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-HiPDA Next is an unofficial Android client for the HiPDA forum, built with Kotlin and Gradle.
+HiPDA Neo is an unofficial Android client for the HiPDA forum, built with Kotlin and Gradle.
 
 - `hipda/`: application module. All app code is Kotlin, in `src/main/kotlin/com/lichader/hipdanext/` (tests under `src/test/kotlin/`), grouped into `ui`, `bean`, `db`, `okhttp`, `glide`, `job`, `async`, `cache`, `service`, and `utils` packages.
 - `hipda/src/main/java/com/lichader/hipdanext/glide/MyGlideModule.java`: the one Java file. It stays Java because Glide's compiler runs through `annotationProcessor`, which only sees Java, and KSP support for Glide's add-on libraries is incomplete.

@@ -88,7 +88,7 @@ class UpdateCheckWorker @AssistedInject constructor(
             val notification = NotificationCompat.Builder(context, NotifyCategory.Updates.channelId)
                 .setSmallIcon(R.drawable.ic_stat_hi)
                 .setColor(ContextCompat.getColor(context, R.color.icon_blue))
-                .setContentTitle("HiPDA Next 有新版本")
+                .setContentTitle("HiPDA Neo 有新版本")
                 .setContentText("${check.channel.label} ${check.manifest.version}，点击查看")
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)

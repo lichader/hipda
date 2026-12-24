@@ -1,6 +1,6 @@
 # In-app updates and release channels
 
-How HiPDA Next updates itself from inside the app, with a stable channel and an alpha channel: the pipeline that publishes each channel, the check in the app, and the install.
+How HiPDA Neo updates itself from inside the app, with a stable channel and an alpha channel: the pipeline that publishes each channel, the check in the app, and the install.
 
 ## Channels
 
@@ -54,7 +54,7 @@ Each channel's release carries a small `update.json` next to its APK. The app re
 
 - **Build workflow, alpha job** (each push to master): build with the alpha channel, then
   - write `update.json` (channel `alpha`);
-  - move the `alpha` tag to the commit, create the `alpha` pre-release the first time and edit it afterwards (title `HiPDA Next 2-alpha.240`, notes listing the commits since the latest release), and replace its two files, `hipda-next-alpha.apk` and `update.json`;
+  - move the `alpha` tag to the commit, create the `alpha` pre-release the first time and edit it afterwards (title `HiPDA Neo 2-alpha.240`, notes listing the commits since the latest release), and replace its two files, `hipda-next-alpha.apk` and `update.json`;
   - the job needs `contents: write`. The workflow's existing concurrency group already cancels an older master run when a newer push arrives, so two runs never move the tag at once.
 - **Release workflow:** attach `update.json` (channel `release`) to the new release.
 - Both workflows write the manifest with `scripts/update-manifest.py`, which reads the version and `versionCode` from the APK itself.
@@ -70,7 +70,7 @@ Each channel's release carries a small `update.json` next to its APK. The app re
   1. Show the version, size and notes, with a 下载并安装 button.
   2. Download the APK with a plain OkHttp client (no forum cookies) into the app's cache.
   3. Check its size and SHA-256 against the manifest, and that it is `com.lichader.hipdanext` signed with the app's own certificate. Android refuses an update signed with another key anyway; checking first gives a clear error.
-  4. Install it through a `PackageInstaller` session. This needs the `REQUEST_INSTALL_PACKAGES` permission. If the user hasn't allowed HiPDA Next to install apps (`canRequestPackageInstalls()`), the app opens that system setting first. Android asks the user to confirm each install. From Android 12, an app that installed its own last update can ask to skip that confirmation; that can come later.
+  4. Install it through a `PackageInstaller` session. This needs the `REQUEST_INSTALL_PACKAGES` permission. If the user hasn't allowed HiPDA Neo to install apps (`canRequestPackageInstalls()`), the app opens that system setting first. Android asks the user to confirm each install. From Android 12, an app that installed its own last update can ask to skip that confirmation; that can come later.
 
   A missing APK, a network error, or a file that doesn't match update.json stops the install with a message to try again later; nothing is installed. The downloaded APK is deleted once the installer has it.
 - **Switching channels:**

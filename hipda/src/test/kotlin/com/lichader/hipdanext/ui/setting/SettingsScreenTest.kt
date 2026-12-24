@@ -101,7 +101,7 @@ class SettingsScreenTest {
         launch().use { scenario ->
             shows("论坛选项", "外观与字号", "消息通知", "图片与缓存", "其它")
             compose.onNodeWithText("用户界面").assertDoesNotExist()
-            shows("更新", "检查更新", "更新渠道", "自动检查更新", "意见反馈", "关于 HiPDA Next")
+            shows("更新", "检查更新", "更新渠道", "自动检查更新", "意见反馈", "关于 HiPDA Neo")
             val pages = linkedMapOf(
                 "论坛选项" to listOf("版面选择", "小尾巴", "发帖添加小尾巴", "尾巴文字", "尾巴链接"),
                 "外观与字号" to listOf(
@@ -114,7 +114,7 @@ class SettingsScreenTest {
                 ),
                 "图片与缓存" to listOf("图片缓存大小", "清除缓存", "清除图片缓存"),
                 "其它" to listOf("换手机", "导出与导入设置", "把这台手机上的设置做成文件，在新手机上导入", "调试功能", "论坛服务器", "应用错误日志"),
-                "关于 HiPDA Next" to listOf("维护者 ：lichader\n原作者 ：绿皮怪兽", "更新记录", "感谢"),
+                "关于 HiPDA Neo" to listOf("维护者 ：lichader\n原作者 ：绿皮怪兽", "更新记录", "感谢"),
             )
             for ((page, options) in pages) {
                 open(page)
@@ -198,7 +198,7 @@ class SettingsScreenTest {
         ShadowBuild.setManufacturer("Xiaomi")
         launch().use {
             open("消息通知")
-            shows("关掉应用后可能收不到通知", "这台手机要允许 HiPDA Next 自启动，才能在后台检查新消息。", "去系统设置")
+            shows("关掉应用后可能收不到通知", "这台手机要允许 HiPDA Neo 自启动，才能在后台检查新消息。", "去系统设置")
             compose.onNodeWithText("不再提示").performScrollTo().performClick()
             compose.onNodeWithText("关掉应用后可能收不到通知").assertDoesNotExist()
             assertTrue(prefs.getBoolean(HiSettingsHelper.PERF_AUTOSTART_CARD_HIDDEN, false))
@@ -381,7 +381,7 @@ class SettingsScreenTest {
                 assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.intent.action)
                 shadow.receiveResult(picker.intent, Activity.RESULT_OK, Intent().setData(Uri.fromFile(notes)))
             }
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("这不是 HiPDA Next 的设置文件").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("这不是 HiPDA Neo 的设置文件").fetchSemanticsNodes().isNotEmpty() }
             // Back goes to 其它.
             back(scenario)
             shows("调试功能")

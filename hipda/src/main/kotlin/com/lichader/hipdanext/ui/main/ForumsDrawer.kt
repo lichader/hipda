@@ -52,7 +52,7 @@ internal fun ForumsDrawer(state: MainScreenState, onAppearance: () -> Unit, onAc
                 .padding(12.dp),
         ) {
             Text(
-                "HiPDA Next",
+                "HiPDA Neo",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, top = 16.dp),

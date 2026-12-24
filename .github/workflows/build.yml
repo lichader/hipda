@@ -174,7 +174,7 @@ jobs:
           apk="$RUNNER_TEMP/hipda-next-alpha.apk"
           cp hipda/build/outputs/apk/release/hipda-release.apk "$apk"
           python3 scripts/update-manifest.py alpha "$apk" "$RUNNER_TEMP/update.json" "$RUNNER_TEMP/alpha-notes.md"
-          title="HiPDA Next $(jq -r .version "$RUNNER_TEMP/update.json")"
+          title="HiPDA Neo $(jq -r .version "$RUNNER_TEMP/update.json")"
           git tag -f alpha
           git push -f origin refs/tags/alpha
           if gh release view alpha > /dev/null 2>&1; then

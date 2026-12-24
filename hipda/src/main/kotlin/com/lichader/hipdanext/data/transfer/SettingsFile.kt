@@ -45,7 +45,7 @@ data class SettingsFile(
         get() = forums == null && tail == null && appearance == null && notifications == null && keywords.isNullOrEmpty()
 }
 
-/** A file that isn't a HiPDA Next settings file, or holds none of its settings. */
+/** A file that isn't a HiPDA Neo settings file, or holds none of its settings. */
 class InvalidSettingsFileException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**

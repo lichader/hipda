@@ -154,14 +154,14 @@ jobs:
           PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
         run: |
           tag="v$VERSION"
-          git tag -a "$tag" -m "HiPDA Next $VERSION"
+          git tag -a "$tag" -m "HiPDA Neo $VERSION"
           git push --atomic origin HEAD:refs/heads/master "refs/tags/$tag"
           if [ -n "$PREVIOUS_TAG" ]; then
             printf '\n**完整变更**: %s/%s/compare/%s...%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$PREVIOUS_TAG" "$tag" \
               >> "$RUNNER_TEMP/release-notes.md"
           fi
           gh release create "$tag" "$RUNNER_TEMP/hipda-next-$VERSION.apk" "$RUNNER_TEMP/hipda-next-$VERSION.apk.sha256" \
-            "$RUNNER_TEMP/update.json" "$RUNNER_TEMP/hipda-next-$VERSION-mapping.txt" --verify-tag --latest --title "HiPDA Next $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+            "$RUNNER_TEMP/update.json" "$RUNNER_TEMP/hipda-next-$VERSION-mapping.txt" --verify-tag --latest --title "HiPDA Neo $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
 
       - name: Summary
         if: success()

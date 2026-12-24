@@ -86,7 +86,7 @@ class DefaultSettingsTransferTest {
     fun theFileIsNamedForTheDayAndSharedFromTheCache() {
         val file = exported()
 
-        assertEquals("HiPDA Next 设置 2026-12-10.json", file.name)
+        assertEquals("HiPDA Neo 设置 2026-12-10.json", file.name)
         assertEquals(File(context.cacheDir, DefaultSettingsTransfer.EXPORT_DIR), file.parentFile)
         val json = JSONObject(file.readText())
         assertEquals("hipda-next", json.getString("app"))
@@ -103,7 +103,7 @@ class DefaultSettingsTransferTest {
         settings.username = "new_phone_user"
 
         val read = runBlocking { transfer.read(Uri.fromFile(file)) }
-        assertEquals("HiPDA Next 设置 2026-12-10", read.name)
+        assertEquals("HiPDA Neo 设置 2026-12-10", read.name)
         val download = transfer.apply(read.settings)
 
         // The font is a library font, not on the new phone yet: it downloads, then is chosen.

@@ -1,6 +1,6 @@
 # Versioning
 
-HiPDA Next's releases are numbered with whole numbers, 1, 2, 3, as Chrome's are: each release is the previous one plus 1. Decided by the owner on 2026-12-02. It replaces the `MAJOR.MINOR` numbering decided on 2026-11-29, under which v0.1 was released; the release after v0.1 is 1. The old numbering (5.0.05 and before) is not continued.
+HiPDA Neo's releases are numbered with whole numbers, 1, 2, 3, as Chrome's are: each release is the previous one plus 1. Decided by the owner on 2026-12-02. It replaces the `MAJOR.MINOR` numbering decided on 2026-11-29, under which v0.1 was released; the release after v0.1 is 1. The old numbering (5.0.05 and before) is not continued.
 
 ## Where the version comes from
 
@@ -64,7 +64,7 @@ To sign a release build locally, set `RELEASE_KEYSTORE` to the keystore's path a
 
 ## Where the version shows
 
-- The About screen (关于HiPDA Next): the version and its code (the build number), then the commit, its date, 测试版 on alpha builds or 开发版 on dev builds, and "debug" on debug builds.
+- The About screen (关于HiPDA Neo): the version and its code (the build number), then the commit, its date, 测试版 on alpha builds or 开发版 on dev builds, and "debug" on debug builds.
 - The settings entry for About, error reports and the forum user agent: the full `versionName`, commit included.
 - `UpgradeMigration` shows the release notes after an upgrade to a newer release: it compares the stored and current versions without the commit, and only versions made of numbers and dots count, so alpha and dev builds never show them. On the first start after an install or upgrade it also deletes the old search screen's saved queries, the `saved_historty` preferences file, which nothing has read since that screen was removed, and the removed 头像显示 and 屏幕方向 settings (`PERF_AVATAR_LOAD_TYPE`, `PERF_SCREEN_ORIENTATION`).
 

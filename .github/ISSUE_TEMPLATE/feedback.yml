@@ -1,4 +1,4 @@
-# HiPDA Next's 意见反馈 opens this form with the version and device fields filled in, through the URL's query
+# HiPDA Neo's 意见反馈 opens this form with the version and device fields filled in, through the URL's query
 # parameters named after the field ids (docs/feedback.md). Keep the ids as they are: the app depends on them.
 name: 意见反馈
 description: 报告问题或提出建议

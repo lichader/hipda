@@ -23,7 +23,7 @@ import javax.inject.Singleton
 @Singleton
 class UpdateInstaller @Inject constructor(@ApplicationContext private val context: Context) {
 
-    /** Whether the user lets HiPDA Next install apps. Before Android 8 there is no such setting for one app. */
+    /** Whether the user lets HiPDA Neo install apps. Before Android 8 there is no such setting for one app. */
     fun canInstall(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 

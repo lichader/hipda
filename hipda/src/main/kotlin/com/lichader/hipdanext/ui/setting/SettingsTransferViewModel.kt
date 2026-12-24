@@ -168,6 +168,6 @@ class SettingsTransferViewModel @Inject constructor(
     }
 
     companion object {
-        const val NOT_A_SETTINGS_FILE = "这不是 HiPDA Next 的设置文件"
+        const val NOT_A_SETTINGS_FILE = "这不是 HiPDA Neo 的设置文件"
     }
 }
