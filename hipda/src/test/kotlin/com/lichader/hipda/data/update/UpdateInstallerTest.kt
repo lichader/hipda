@@ -30,11 +30,11 @@ class UpdateInstallerTest {
     private val installer = UpdateInstaller(context)
     private val packageInstaller = context.packageManager.packageInstaller
 
-    private fun apk() = File(context.cacheDir, "hipda-next-alpha.apk").apply { writeBytes(ByteArray(1000) { it.toByte() }) }
+    private fun apk() = File(context.cacheDir, "hipda-alpha.apk").apply { writeBytes(ByteArray(1000) { it.toByte() }) }
 
     private val manifest = UpdateManifest(
         channel = "alpha", version = "2-alpha.1360", versionCode = 1360, commit = "abc1234", date = "2026-12-03",
-        apk = "hipda-next-alpha.apk", size = 1000, sha256 = "0".repeat(64), notes = emptyList(),
+        apk = "hipda-alpha.apk", size = 1000, sha256 = "0".repeat(64), notes = emptyList(),
     )
 
     @Test

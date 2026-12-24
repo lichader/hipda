@@ -483,7 +483,7 @@ class UtilsTest {
         assertEquals(2, manager.requestCount)
         val zip = shadowOf(manager.getRequest(0))
         assertEquals(Uri.parse("https://example.invalid/a.zip"), zip.uri)
-        assertEquals(listOf("User-agent" to "hipda-next"), zip.requestHeaders.map { it.first to it.second })
+        assertEquals(listOf("User-agent" to "hipda"), zip.requestHeaders.map { it.first to it.second })
         assertEquals(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED, zip.notificationVisibility)
         assertEquals(
             Uri.fromFile(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "a.zip")).toString(),

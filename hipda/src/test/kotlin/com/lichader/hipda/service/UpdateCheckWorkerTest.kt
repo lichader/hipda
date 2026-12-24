@@ -48,7 +48,7 @@ class UpdateCheckWorkerTest {
 
     private fun manifest(versionCode: Int) = """
         {"channel": "release", "version": "2", "versionCode": $versionCode, "commit": "abc1234", "date": "2026-12-03",
-         "apk": "hipda-next-2.apk", "size": 4784930, "sha256": "${"0123456789abcdef".repeat(4)}",
+         "apk": "hipda-2.apk", "size": 4784930, "sha256": "${"0123456789abcdef".repeat(4)}",
          "notes": [{"versionCode": $versionCode, "text": "+ 增加夜间模式"}]}
     """.trimIndent()
 

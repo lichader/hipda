@@ -37,7 +37,7 @@ class UpdateCheckerTest {
     private fun manifest(
         channel: String = "alpha",
         versionCode: Int = 1360,
-        apk: String = "hipda-next-alpha.apk",
+        apk: String = "hipda-alpha.apk",
         sha256: String = "0123456789abcdef".repeat(4),
     ) = """
         {"channel": "$channel", "version": "2-alpha.$versionCode", "versionCode": $versionCode, "commit": "abc1234",
@@ -105,8 +105,8 @@ class UpdateCheckerTest {
             "[]",
             manifest().replace("\"sha256\"", "\"sha\""),
             manifest(sha256 = "ABC"),
-            manifest(apk = "../hipda-next-alpha.apk"),
-            manifest(apk = "hipda-next-alpha.zip"),
+            manifest(apk = "../hipda-alpha.apk"),
+            manifest(apk = "hipda-alpha.zip"),
             manifest(versionCode = 0),
             manifest().replace("\"notes\": [", "\"notes\": [42, "),
         )

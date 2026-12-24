@@ -65,7 +65,7 @@ class UpdateViewModelTest {
         UpdateChannel.ALPHA,
         UpdateManifest(
             channel = "alpha", version = "2-alpha.1360", versionCode = 1360, commit = "abc1234", date = "2026-12-03",
-            apk = "hipda-next-alpha.apk", size = bytes.size.toLong(),
+            apk = "hipda-alpha.apk", size = bytes.size.toLong(),
             sha256 = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) },
             notes = emptyList(),
         ),
@@ -87,7 +87,7 @@ class UpdateViewModelTest {
         // The downloaded file is the one update.json describes, but no APK, so the check stops the install.
         val failure = runBlocking { withTimeout(10_000) { viewModel.installFailures.first() } }
         assertEquals(UpdateInstallException.Reason.MISMATCH, failure)
-        assertEquals("/hipda-next-alpha.apk", server.takeRequest().path)
+        assertEquals("/hipda-alpha.apk", server.takeRequest().path)
         // The download finishes on another thread, which may clear the progress just after the failure arrives.
         assertNull(runBlocking { withTimeout(10_000) { viewModel.download.first { it == null } } })
     }

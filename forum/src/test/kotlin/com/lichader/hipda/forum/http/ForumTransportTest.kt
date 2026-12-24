@@ -106,7 +106,7 @@ class ForumTransportTest {
         server.enqueue(MockResponse())
         transport.get(url())
         val request = server.takeRequest()
-        assertEquals("hipda-next test", request.getHeader("User-Agent"))
+        assertEquals("hipda test", request.getHeader("User-Agent"))
         assertEquals("no-cache", request.getHeader("Cache-Control"))
     }
 

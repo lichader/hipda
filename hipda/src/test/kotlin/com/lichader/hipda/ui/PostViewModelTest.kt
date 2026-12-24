@@ -414,7 +414,7 @@ class PostViewModelTest {
         val client = OkHttpClient()
         val config = object : ForumConfig {
             override val forumServer = server.url("/").toString().removeSuffix("/")
-            override val userAgent = "hipda-next test"
+            override val userAgent = "hipda test"
             override val sessionKey: String? = null
         }
         val transport = ForumTransport(client, config)

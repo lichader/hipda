@@ -37,7 +37,7 @@ Each channel's release carries a small `update.json` next to its APK. The app re
   "versionCode": 240,
   "commit": "abc1234",
   "date": "2026-12-10",
-  "apk": "hipda-next-alpha.apk",
+  "apk": "hipda-alpha.apk",
   "size": 4784870,
   "sha256": "8d6208ec…",
   "notes": [
@@ -54,7 +54,7 @@ Each channel's release carries a small `update.json` next to its APK. The app re
 
 - **Build workflow, alpha job** (each push to master): build with the alpha channel, then
   - write `update.json` (channel `alpha`);
-  - move the `alpha` tag to the commit, create the `alpha` pre-release the first time and edit it afterwards (title `HiPDA Neo 2-alpha.240`, notes listing the commits since the latest release), and replace its two files, `hipda-next-alpha.apk` and `update.json`;
+  - move the `alpha` tag to the commit, create the `alpha` pre-release the first time and edit it afterwards (title `HiPDA Neo 2-alpha.240`, notes listing the commits since the latest release), and replace its two files, `hipda-alpha.apk` and `update.json`;
   - the job needs `contents: write`. The workflow's existing concurrency group already cancels an older master run when a newer push arrives, so two runs never move the tag at once.
 - **Release workflow:** attach `update.json` (channel `release`) to the new release.
 - Both workflows write the manifest with `scripts/update-manifest.py`, which reads the version and `versionCode` from the APK itself.

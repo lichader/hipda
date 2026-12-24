@@ -66,7 +66,7 @@ class OutboxRepositoryTest {
     private val client = OkHttpClient.Builder().readTimeout(300, TimeUnit.MILLISECONDS).build()
     private val config = object : ForumConfig {
         override val forumServer = server.url("/").toString().removeSuffix("/")
-        override val userAgent = "hipda-next test"
+        override val userAgent = "hipda test"
         override val sessionKey = "session-1"
     }
     private val endpoints = HiPdaEndpoints(config)

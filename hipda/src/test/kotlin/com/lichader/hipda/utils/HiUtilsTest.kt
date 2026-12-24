@@ -18,8 +18,8 @@ class HiUtilsTest {
 
     @Test
     fun theConstantsKeepTheirValues() {
-        assertEquals("hipda-next", HiUtils.UserAgentPrefix)
-        assertEquals("hipda-next", HiUtils.getUserAgent())
+        assertEquals("hipda", HiUtils.UserAgentPrefix)
+        assertEquals("hipda", HiUtils.getUserAgent())
         assertEquals("https://www.4d4y.com", HiUtils.ForumServer)
         assertEquals("https://img02.4d4y.com", HiUtils.ImageHost)
         assertEquals("uc_server/data/avatar/", HiUtils.AvatarPath)

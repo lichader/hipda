@@ -82,7 +82,7 @@ Many users in mainland China can't reach github.com reliably. 复制报告 copie
 
 - **Labels:** `crash` and `feedback`. The triage workflow adds `alpha` or `release`.
 - **Mapping files:**
-  - the Release workflow attaches each release's `mapping.txt` to the release as `hipda-next-N-mapping.txt`, kept for good (from release 2 on);
+  - the Release workflow attaches each release's `mapping.txt` to the release as `hipda-N-mapping.txt`, kept for good (from release 2 on);
   - the alpha job uploads it as a workflow artifact, `mapping-<commit>`, kept 90 days (the most a public repository allows).
 
   The file is about 25 MB. Publishing it reveals nothing the open source code doesn't.

@@ -1052,7 +1052,7 @@ class ThreadScreenTest {
         val endpoints = HiPdaEndpoints(object : ForumConfig {
             override val forumServer = "https://forum.invalid"
             override val imageHost = "https://img.invalid"
-            override val userAgent = "hipda-next"
+            override val userAgent = "hipda"
             override val sessionKey: String? = null
         })
         val smallImages = SmallImages(endpoints)

@@ -5,7 +5,7 @@ import com.lichader.hipda.bean.Forum
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object HiUtils {
-    const val UserAgentPrefix = "hipda-next"
+    const val UserAgentPrefix = "hipda"
 
     const val ForumServer = "https://www.4d4y.com"
     const val ImageHost = "https://img02.4d4y.com"

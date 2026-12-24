@@ -42,7 +42,7 @@ class UpdateDownloaderTest {
 
     private fun manifest(size: Long = apkBytes.size.toLong(), sha256: String = sha256(apkBytes)) = UpdateManifest(
         channel = "alpha", version = "2-alpha.1360", versionCode = 1360, commit = "abc1234", date = "2026-12-03",
-        apk = "hipda-next-alpha.apk", size = size, sha256 = sha256, notes = emptyList(),
+        apk = "hipda-alpha.apk", size = size, sha256 = sha256, notes = emptyList(),
     )
 
     private fun sha256(bytes: ByteArray) =
@@ -69,28 +69,28 @@ class UpdateDownloaderTest {
     @Test
     fun theApkIsNextToUpdateJson() {
         assertEquals(
-            "https://github.com/lichader/hipda-next/releases/download/alpha/hipda-next-alpha.apk",
-            UpdateChannel.ALPHA.apkUrl("hipda-next-alpha.apk"),
+            "https://github.com/lichader/hipda-next/releases/download/alpha/hipda-alpha.apk",
+            UpdateChannel.ALPHA.apkUrl("hipda-alpha.apk"),
         )
         assertEquals(
-            "https://github.com/lichader/hipda-next/releases/latest/download/hipda-next-2.apk",
-            UpdateChannel.RELEASE.apkUrl("hipda-next-2.apk"),
+            "https://github.com/lichader/hipda-next/releases/latest/download/hipda-2.apk",
+            UpdateChannel.RELEASE.apkUrl("hipda-2.apk"),
         )
     }
 
     @Test
     fun aMatchingApkIsKeptAndItsProgressReported() {
-        File(dir, "hipda-next-alpha-old.apk").writeText("an earlier download")
+        File(dir, "hipda-alpha-old.apk").writeText("an earlier download")
         serve(apkBytes)
         val progress = mutableListOf<Long>()
 
         val apk = download(progress = progress)
 
         assertArrayEquals(apkBytes, apk.readBytes())
-        assertEquals(listOf("hipda-next-alpha.apk"), dir.list()!!.toList())
+        assertEquals(listOf("hipda-alpha.apk"), dir.list()!!.toList())
         assertEquals(apkBytes.size.toLong(), progress.last())
         assertTrue(progress.zipWithNext().all { (a, b) -> a < b })
-        assertEquals("/alpha/hipda-next-alpha.apk", server.takeRequest().path)
+        assertEquals("/alpha/hipda-alpha.apk", server.takeRequest().path)
     }
 
     @Test
