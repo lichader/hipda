@@ -949,7 +949,7 @@ class MainScreenActivity : AppCompatActivity() {
      */
     private fun openDraft(draft: Draft) {
         if (draft.mode == PostHelper.MODE_NEW_THREAD) return FragmentUtils.showNewPostActivity(this, draft.fid, sessionId)
-        val pid = draft.pid?.takeIf { draft.mode != PostHelper.MODE_REPLY_THREAD && draft.mode != PostHelper.MODE_QUICK_REPLY }
+        val pid = draft.pid?.takeIf { draft.mode != PostHelper.MODE_REPLY_THREAD }
         startActivity(
             ThreadScreenActivity.intent(
                 this,

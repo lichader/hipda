@@ -14,8 +14,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Access to app-wide Hilt bindings from code that Hilt cannot inject: jobs, views
- * inflated from layouts and static helpers. Prefer injection or passing a service in.
+ * Access to app-wide Hilt bindings for the unit tests, which Hilt does not inject. Nothing in the app calls it: app
+ * code injects its services. It is in the main sources because Hilt's processor runs only there.
  */
 @EntryPoint
 @InstallIn(SingletonComponent::class)

@@ -12,8 +12,7 @@ import javax.inject.Singleton
 
 /**
  * A scope that lives as long as the app, for work that must not stop with a screen, such as
- * a bridge's fire-and-forget calls from Java code. It runs on the main thread, so results
- * can update settings and show toasts as the old callbacks did.
+ * sending a post. It runs on the main thread, so results can update settings and show toasts.
  */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

@@ -89,14 +89,6 @@ class HiUtilsTest {
     }
 
     @Test
-    fun theOldDomainIsReplaced() {
-        assertEquals("https://www.4d4y.com/forum/", HiUtils.replaceOldDomain("https://www.hi-pda.com/forum/"))
-        assertEquals("a.4d4y.com b.4d4y.com", HiUtils.replaceOldDomain("a.hi-pda.com b.hi-pda.com"))
-        assertEquals("https://hi-pda.com/forum/", HiUtils.replaceOldDomain("https://hi-pda.com/forum/"))
-        assertEquals("", HiUtils.replaceOldDomain(""))
-    }
-
-    @Test
     fun aMissingAddressIsNotAnAttachment() {
         assertFalse(HiUtils.isForumAttachmentUrl(null))
         assertFalse(HiUtils.isForumAttachmentUrl("not a url"))

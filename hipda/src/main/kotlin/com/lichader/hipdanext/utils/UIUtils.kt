@@ -164,8 +164,8 @@ object UIUtils {
     }
 
     /**
-     * The Activity behind a context, unwrapping [ContextWrapper]s such as the one
-     * Hilt gives `@AndroidEntryPoint` fragments and their views; null if none.
+     * The Activity behind a context, unwrapping [ContextWrapper]s such as a themed
+     * context; null if none.
      */
     fun findActivity(context: Context?): Activity? {
         var c = context
