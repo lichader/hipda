@@ -241,7 +241,7 @@ private fun HomePage(
                     SettingsPage.Appearance -> appearanceSummary(state.appearance, fonts.chosenName.takeIf { fonts.chosen.isNotEmpty() })
                     SettingsPage.Notifications -> notificationsSummary(state)
                     SettingsPage.Cache -> "图片缓存 ${cacheSizes.label(state.cacheSizeMb)}"
-                    SettingsPage.Other -> "论坛服务器 ${state.forumServer}" + if (state.errorReportMode) " · 排错调试模式" else ""
+                    SettingsPage.Other -> "论坛服务器 ${state.forumServer}"
                     SettingsPage.About, SettingsPage.Fonts, SettingsPage.Transfer -> null
                 }
                 LinkRow(page.title, summary, page.icon, selected = page == selected) { onOpen(page) }

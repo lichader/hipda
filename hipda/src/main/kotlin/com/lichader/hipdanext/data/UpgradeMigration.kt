@@ -76,6 +76,8 @@ class UpgradeMigration @Inject constructor(
             "PERF_DAY_THEME",
             // Image loading on Wi-Fi and on mobile data; the removed update check's switch and last check.
             "PERF_WIFI_IMAGE_POLICY", "PERF_MOBILE_IMAGE_POLICY", "PERF_AUTO_UPDATE_CHECK", "PERF_LAST_UPDATE_CHECK",
+            // 排错调试模式: it changed nothing the user could see.
+            "PERF_ERROR_REPORT_MODE",
         )
 
 

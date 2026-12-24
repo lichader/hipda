@@ -287,9 +287,6 @@ internal fun OtherPage(
         }
         SettingsGroup("调试功能") {
             ActionRow("论坛服务器", state.forumServer) { onAction(SettingsAction.UpdateForumServer) }
-            SwitchRow("排错调试模式", state.errorReportMode, "显示更详细的错误信息") {
-                onAction(SettingsAction.Switch(SettingSwitch.ErrorReportMode, it))
-            }
             ActionRow("应用错误日志", "应用崩溃时自动产生的日志，打开后可以报告给开发者") { onAction(SettingsAction.CrashLogs) }
         }
     }

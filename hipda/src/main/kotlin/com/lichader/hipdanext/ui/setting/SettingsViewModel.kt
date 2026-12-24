@@ -59,7 +59,6 @@ data class SettingsState(
     val cacheSizeMb: String,
     // 其它
     val forumServer: String,
-    val errorReportMode: Boolean,
     // 更新
     val updateChannel: UpdateChannel,
     val autoCheckUpdates: Boolean,
@@ -72,7 +71,7 @@ data class CategoryState(val category: NotifyCategory, val on: Boolean)
 
 /** The settings that are switches. */
 enum class SettingSwitch {
-    AddTail, Notifications, SilentMode, ErrorReportMode, AutoCheckUpdates,
+    AddTail, Notifications, SilentMode, AutoCheckUpdates,
 }
 
 /**
@@ -138,7 +137,6 @@ class SettingsViewModel @Inject constructor(
             !settings.getBooleanValue(HiSettingsHelper.PERF_AUTOSTART_CARD_HIDDEN, false),
         cacheSizeMb = settings.getStringValue(HiSettingsHelper.PERF_CACHE_SIZE_IN_MB, DEFAULT_CACHE_SIZE_MB),
         forumServer = settings.forumServer,
-        errorReportMode = settings.isErrorReportMode,
         updateChannel = updateSettings.channel,
         autoCheckUpdates = updateSettings.autoCheck,
         updatesChecked = updateSettings.lastCheckMillis,
@@ -163,7 +161,6 @@ class SettingsViewModel @Inject constructor(
                 NotiWorker.scheduleOrCancelWork(context, settings)
             }
             SettingSwitch.SilentMode -> settings.setBooleanValue(HiSettingsHelper.PERF_NOTI_SILENT_MODE, on)
-            SettingSwitch.ErrorReportMode -> settings.isErrorReportMode = on
             SettingSwitch.AutoCheckUpdates -> {
                 updateSettings.autoCheck = on
                 UpdateCheckWorker.scheduleOrCancel(context, on)
