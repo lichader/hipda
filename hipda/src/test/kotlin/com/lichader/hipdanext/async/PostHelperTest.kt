@@ -25,10 +25,10 @@ class PostHelperTest {
     @Test
     fun theModesKeepTheirValues() {
         assertEquals(
-            listOf(0, 1, 2, 3, 4, 5, 6, 7),
+            listOf(0, 1, 2, 3, 5, 6, 7),
             listOf(
                 PostHelper.MODE_REPLY_THREAD, PostHelper.MODE_REPLY_POST, PostHelper.MODE_QUOTE_POST, PostHelper.MODE_NEW_THREAD,
-                PostHelper.MODE_QUICK_REPLY, PostHelper.MODE_EDIT_POST, PostHelper.MODE_QUICK_DELETE, PostHelper.MODE_VOTE_POLL,
+                PostHelper.MODE_EDIT_POST, PostHelper.MODE_QUICK_DELETE, PostHelper.MODE_VOTE_POLL,
             ),
         )
     }

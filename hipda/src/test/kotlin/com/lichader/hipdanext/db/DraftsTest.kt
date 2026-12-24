@@ -120,7 +120,6 @@ class DraftsTest {
             draft(PostHelper.MODE_EDIT_POST, pid = "4000001"), draft(PostHelper.MODE_EDIT_POST, pid = "4000002"),
         )
         assertEquals("a key for each", drafts.size, drafts.map { it.key }.toSet().size)
-        assertEquals("a quick reply is a reply", Draft.key(PostHelper.MODE_REPLY_THREAD, 2, "3000001", null), Draft.key(PostHelper.MODE_QUICK_REPLY, 2, "3000001", null))
 
         val reply = draft(PostHelper.MODE_REPLY_THREAD, content = "第一稿")
         save(reply)

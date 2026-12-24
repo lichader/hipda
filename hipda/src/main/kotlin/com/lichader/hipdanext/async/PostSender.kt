@@ -159,7 +159,7 @@ class PostSender @Inject constructor(
             }
 
             when (mode) {
-                PostHelper.MODE_REPLY_THREAD, PostHelper.MODE_QUICK_REPLY -> send(PostTarget.Reply(tid.orEmpty()), replyText)
+                PostHelper.MODE_REPLY_THREAD -> send(PostTarget.Reply(tid.orEmpty()), replyText)
                 PostHelper.MODE_REPLY_POST, PostHelper.MODE_QUOTE_POST -> send(
                     PostTarget.Reply(tid.orEmpty()),
                     // The old code stopped here with no editor; this fails as below instead.
