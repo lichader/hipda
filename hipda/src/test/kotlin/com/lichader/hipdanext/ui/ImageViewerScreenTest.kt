@@ -42,7 +42,7 @@ class ImageViewerScreenTest {
     private var closed = 0
 
     private val images = (0 until 5).map { i ->
-        ContentImg("https://forum.invalid/pic$i.jpg", 0, "").apply {
+        ContentImg("https://forum.invalid/pic$i.jpg", "").apply {
             floor = i + 2
             author = "作者$i"
         }
@@ -89,7 +89,7 @@ class ImageViewerScreenTest {
 
     @Test
     fun aPictureWithoutAnAuthorShowsOnlyTheCounter() {
-        val bare = ContentImg("https://forum.invalid/bare.jpg", 0, "")
+        val bare = ContentImg("https://forum.invalid/bare.jpg", "")
         ImageContainer.getImageInfo(bare.content).setStatus(ImageInfo.FAIL)
         show(startIndex = 0, pictures = listOf(bare))
         compose.onNodeWithText("1 / 1").assertIsDisplayed()

@@ -18,14 +18,6 @@ class ImageFileInfo {
         mMime = mime
     }
 
-    val fileName: String?
-        get() {
-            val path = filePath
-            if (path != null && path.contains("/"))
-                return path.substring(path.lastIndexOf("/") + 1)
-            return path
-        }
-
     var width = 0
     var height = 0
 

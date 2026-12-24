@@ -14,15 +14,9 @@ class ImageInfo(val url: String?) {
     private var mHeight = 0
     private var mPath: String? = null
     private var mMime: String? = null
-    private var mFileSize: Long = 0
-    private var mOrientation = 0
     private var mProgress = 0
     private var mStatus = IDLE
     private var mMessage: String? = null
-
-    fun setFileSize(fileSize: Long) {
-        mFileSize = fileSize
-    }
 
     fun setHeight(height: Int) {
         mHeight = height
@@ -52,9 +46,6 @@ class ImageInfo(val url: String?) {
     val mime: String?
         get() = mMime
 
-    val fileSize: Long
-        get() = mFileSize
-
     /** Downloaded, and its file is still in the disk cache, which may have evicted or cleared it (TD-31). */
     val isSuccess: Boolean
         get() = isDownloaded && File(mPath!!).isFile
@@ -71,13 +62,6 @@ class ImageInfo(val url: String?) {
 
     val isLongImage: Boolean
         get() = !isGif && mWidth > 0 && mHeight >= 2.5 * mWidth
-
-    val orientation: Int
-        get() = mOrientation
-
-    fun setOrientation(orientation: Int) {
-        mOrientation = orientation
-    }
 
     val progress: Int
         get() = mProgress

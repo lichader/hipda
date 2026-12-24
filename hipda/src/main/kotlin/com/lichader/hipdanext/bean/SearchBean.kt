@@ -6,6 +6,5 @@ data class SearchBean(
     val author: String = "",
     val uid: String = "",
     val forum: String = "0",
-    val searchId: String = "",
     val isFulltext: Boolean = false,
 )

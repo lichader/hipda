@@ -9,12 +9,9 @@ class ContentImg : Parcelable {
     val thumbUrl: String
     var author: String? = null
     var floor = 0
-    var indexInPage = 0
-    val fileSize: Long
 
-    constructor(url: String, fileSize: Long, thumbUrl: String) {
+    constructor(url: String, thumbUrl: String) {
         mUrl = url
-        this.fileSize = fileSize
         this.thumbUrl = thumbUrl
     }
 
@@ -24,8 +21,6 @@ class ContentImg : Parcelable {
         thumbUrl = parcel.readString()!!
         author = parcel.readString()
         floor = parcel.readInt()
-        indexInPage = parcel.readInt()
-        fileSize = parcel.readLong()
     }
 
     val content: String
@@ -38,8 +33,6 @@ class ContentImg : Parcelable {
         parcel.writeString(Utils.nullToText(thumbUrl))
         parcel.writeString(Utils.nullToText(author))
         parcel.writeInt(floor)
-        parcel.writeInt(indexInPage)
-        parcel.writeLong(fileSize)
     }
 
     companion object {

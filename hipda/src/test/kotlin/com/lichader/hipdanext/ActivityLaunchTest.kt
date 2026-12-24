@@ -113,7 +113,7 @@ class ActivityLaunchTest {
             val url = TestSetup.NOWHERE + "/image" + i + ".jpg"
             // A picture that already failed is not asked for again, so the test starts no download.
             ImageContainer.getImageInfo(url).setStatus(ImageInfo.FAIL)
-            images.add(ContentImg(url, 0, ""))
+            images.add(ContentImg(url, ""))
         }
         assertLaunches<ImageViewerActivity>(
             Intent(context(), ImageViewerActivity::class.java)

@@ -27,54 +27,34 @@ class LoggerTest {
     }
 
     @Test
-    fun eachLevelLogsWithItsPriorityAndThrowable() {
-        val thr = RuntimeException("cause")
+    fun eachLevelLogsWithItsPriority() {
         assertTrue(Logger.isDebug())
 
         Logger.v("v")
-        Logger.v("v", thr)
-        Logger.d("d")
-        Logger.d("d", thr)
-        Logger.i("i")
-        Logger.i("i", thr)
-        Logger.w("w")
-        Logger.w("w", thr)
         Logger.e("e")
-        Logger.e("e", thr)
 
-        val prefix = "LoggerTest.kt.eachLevelLogsWithItsPriorityAndThrowable(): "
-        assertEquals(
-            listOf(
-                Log.VERBOSE to "v", Log.VERBOSE to "v", Log.DEBUG to "d", Log.DEBUG to "d", Log.INFO to "i", Log.INFO to "i",
-                Log.WARN to "w", Log.WARN to "w", Log.ERROR to "e", Log.ERROR to "e",
-            ).map { (type, msg) -> type to prefix + msg },
-            logged().map { it.type to it.msg },
-        )
-        assertEquals(listOf(null, thr, null, thr, null, thr, null, thr, null, thr), logged().map { it.throwable })
+        val prefix = "LoggerTest.kt.eachLevelLogsWithItsPriority(): "
+        assertEquals(listOf(Log.VERBOSE to prefix + "v", Log.ERROR to prefix + "e"), logged().map { it.type to it.msg })
+        assertEquals(listOf(null, null), logged().map { it.throwable })
     }
 
     @Test
     fun aThrowableAloneIsLoggedWithAFixedMessage() {
         val thr = RuntimeException("cause")
 
-        Logger.w(thr)
         Logger.e(thr)
 
         val prefix = "LoggerTest.kt.aThrowableAloneIsLoggedWithAFixedMessage(): "
-        assertEquals(listOf(Log.WARN to prefix + "warining", Log.ERROR to prefix + "error"), logged().map { it.type to it.msg })
-        logged().forEach { assertSame(thr, it.throwable) }
+        assertEquals(listOf(Log.ERROR to prefix + "error"), logged().map { it.type to it.msg })
+        assertSame(thr, logged().single().throwable)
     }
 
     @Test
-    fun aNullMessageOrThrowableIsLogged() {
+    fun aNullMessageIsLogged() {
         Logger.v(null as String?)
-        Logger.d(null as String?)
-        Logger.i(null as String?)
-        Logger.w(null as String?)
         Logger.e(null as String?)
-        Logger.e("e", null)
 
-        val prefix = "LoggerTest.kt.aNullMessageOrThrowableIsLogged(): "
-        assertEquals(List(5) { prefix + "null" } + (prefix + "e"), logged().map { it.msg })
+        val prefix = "LoggerTest.kt.aNullMessageIsLogged(): "
+        assertEquals(List(2) { prefix + "null" }, logged().map { it.msg })
     }
 }

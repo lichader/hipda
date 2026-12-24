@@ -82,7 +82,6 @@ class SettingsRoundTripTest {
         assertEquals("", settings.secQuestion)
         assertEquals("", settings.password)
         assertEquals("", settings.secAnswer)
-        assertFalse(settings.isLoginInfoValid)
         assertTrue(settings.isCredentialStorageAvailable)
         assertEquals(emptyMap<String, Profile>(), settings.profiles)
         assertFalse(settings.isShowStickThreads)
@@ -241,7 +240,6 @@ class SettingsRoundTripTest {
         assertEquals("someone", settings.username)
         assertEquals("secret-password", settings.password)
         assertEquals("secret-answer", settings.secAnswer)
-        assertTrue(settings.isLoginInfoValid)
         assertEquals("尾巴", settings.tailText)
         assertEquals(listOf(2, 6), settings.forums)
         // The list as it was given, empty name included; only the saved one leaves it out.

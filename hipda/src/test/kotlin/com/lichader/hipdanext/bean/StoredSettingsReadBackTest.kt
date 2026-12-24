@@ -43,7 +43,6 @@ class StoredSettingsReadBackTest {
         assertEquals("3", settings.secQuestion)
         assertEquals("old-password", settings.password)
         assertEquals("old-answer", settings.secAnswer)
-        assertTrue(settings.isLoginInfoValid)
         assertEquals(setOf("SOMEONE", "OTHER"), settings.profiles.keys)
         assertEquals("100001", settings.getProfile("someone")!!.uid)
         assertEquals("100002", settings.getProfile("other")!!.uid)

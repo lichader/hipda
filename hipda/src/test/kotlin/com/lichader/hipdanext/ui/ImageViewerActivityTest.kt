@@ -49,7 +49,7 @@ class ImageViewerActivityTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
     private val images = ArrayList((0 until 4).map { i ->
-        ContentImg("${TestSetup.NOWHERE}/pic$i.jpg", 0, "").apply {
+        ContentImg("${TestSetup.NOWHERE}/pic$i.jpg", "").apply {
             floor = i + 1
             author = "作者$i"
         }

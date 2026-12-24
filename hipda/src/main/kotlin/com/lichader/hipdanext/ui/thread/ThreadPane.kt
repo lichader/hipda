@@ -568,22 +568,21 @@ private class ThreadActions(
         for (post in state.posts) {
             for (part in post.parts) {
                 val picture = when (part) {
-                    is Part.AttachedImage -> ContentImg(part.url, part.size, part.thumbUrl)
-                    is Part.ExternalImage -> ContentImg(part.src, 0, "")
-                    is Part.UnknownImage -> ContentImg(part.src, 0, "")
+                    is Part.AttachedImage -> ContentImg(part.url, part.thumbUrl)
+                    is Part.ExternalImage -> ContentImg(part.src, "")
+                    is Part.UnknownImage -> ContentImg(part.src, "")
                     else -> continue
                 }
                 // The viewer labels each picture with its post.
                 picture.floor = post.floor
                 picture.author = post.author
-                picture.indexInPage = pictures.size
                 pictures += picture
             }
         }
         // A picture of a quoted post that isn't loaded shows alone.
         if (pictures.none { it.content == url }) {
             pictures.clear()
-            pictures += ContentImg(url, 0, "")
+            pictures += ContentImg(url, "")
         }
         val index = pictures.indexOfFirst { it.content == url }.coerceAtLeast(0)
         activity.startActivity(

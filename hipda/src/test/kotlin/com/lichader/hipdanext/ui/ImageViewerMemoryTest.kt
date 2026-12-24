@@ -133,7 +133,7 @@ class ImageViewerMemoryTest {
             setPath(file.path)
             setStatus(ImageInfo.SUCCESS)
         }
-        return ContentImg(url, bytes.size.toLong(), "")
+        return ContentImg(url, "")
     }
 
     /** A GIF of two frames, red then blue. */
@@ -205,7 +205,7 @@ class ImageViewerMemoryTest {
     fun aThumbnailIsUsedWhereThereIsOne() {
         val thumb = download("${TEST}thumb.png", 400, 300, "png")
         download("${TEST}big.png", 3000, 3000, "png")
-        val image = ContentImg("${TEST}big.png", 0, thumb.content)
+        val image = ContentImg("${TEST}big.png", thumb.content)
         compose.setContent { Thumbnail(image) }
         waitFor("the placeholder") { shownImage()?.drawable is BitmapDrawable }
 

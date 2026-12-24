@@ -11,7 +11,6 @@ object Constants {
     const val INTENT_NOTIFICATION = "notification"
     const val INTENT_SMS = "sms"
     const val INTENT_SEARCH = "search"
-    const val INTENT_NEW_THREAD = "new_thread"
     const val INTENT_FAVORITE = "favorite"
     const val INTENT_NEW_POSTS = "new_posts"
 
@@ -22,8 +21,6 @@ object Constants {
 
     /** A main screen opened over another screen by a link to one of its pages. */
     const val EXTRA_OVER_SCREEN = "over_screen"
-
-    const val MIN_CLICK_INTERVAL = 600
 
     const val FILE_SHARE_PREFIX = "Hi_Share_"
 }

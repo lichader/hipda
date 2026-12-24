@@ -35,7 +35,6 @@ class CursorUtilsTest {
         val info = CursorUtils.getImageFileInfo(file)!!
 
         assertEquals(file.absolutePath, info.filePath)
-        assertEquals("source.png", info.fileName)
         assertEquals("image/png", info.mime)
         assertEquals(file.length(), info.fileSize)
         assertEquals(64, info.width)

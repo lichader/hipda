@@ -105,10 +105,6 @@ class HiSettingsHelper {
         mBlacklist.reload()
     }
 
-    /** Whether a username and password are at hand for a login. */
-    val isLoginInfoValid: Boolean
-        get() = username.isNotEmpty() && password.isNotEmpty()
-
     var username: String
         get() = mCredentials.username
         set(username) {

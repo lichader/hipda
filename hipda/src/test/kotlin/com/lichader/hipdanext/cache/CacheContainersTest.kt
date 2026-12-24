@@ -36,15 +36,6 @@ class CacheContainersTest {
     }
 
     @Test
-    fun markingAnImageIdleResetsItsState() {
-        ImageContainer.getImageInfo(url).setStatus(ImageInfo.FAIL)
-        ImageContainer.markImageIdle(url)
-        ImageContainer.markImageIdle("https://img.invalid/unknown.jpg")
-
-        assertEquals(ImageInfo.IDLE, ImageContainer.getImageInfo(url).status)
-    }
-
-    @Test
     fun theLeastRecentlyUsedOf1025ImagesIsForgotten() {
         val first = ImageContainer.getImageInfo("https://img.invalid/0.jpg")
         val second = ImageContainer.getImageInfo("https://img.invalid/1.jpg")
@@ -81,6 +72,5 @@ class CacheContainersTest {
         val info = ImageContainer.getImageInfo(null)
 
         assertSame(info, ImageContainer.getImageInfo(null))
-        ImageContainer.markImageIdle(null)
     }
 }

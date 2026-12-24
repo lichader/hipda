@@ -285,11 +285,11 @@ internal fun Avatar(
         if (url != null && !LocalInspectionMode.current) {
             // Asked for at the circle's own size. Cropped to the circle, its shorter side fills it, so it is decoded
             // no smaller than that and never larger than it is. The app's avatar loader keeps its own file cache. A
-            // user without an avatar fails the load instead of getting the default picture, and no error picture is
-            // set: the initial underneath shows instead.
+            // user without an avatar fails the load, and no error picture is set: the initial underneath shows
+            // instead.
             val pixels = with(LocalDensity.current) { size.roundToPx() }
             SizedImage(
-                AvatarModel(url, false),
+                AvatarModel(url),
                 IntSize(pixels, pixels),
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),

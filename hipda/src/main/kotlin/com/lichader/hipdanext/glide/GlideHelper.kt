@@ -1,38 +1,22 @@
 package com.lichader.hipdanext.glide
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import androidx.annotation.WorkerThread
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.graphics.createBitmap
 import com.bumptech.glide.Glide
-import com.lichader.hipdanext.R
 import com.lichader.hipdanext.ui.HiApplication
 import com.lichader.hipdanext.utils.HiUtils
 import com.lichader.hipdanext.utils.Logger
 import com.lichader.hipdanext.utils.UIUtils
 import com.lichader.hipdanext.utils.Utils
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 
 object GlideHelper {
 
-    /** Writes the default avatar's file, off the main thread. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    private var AVATAR_CACHE_DIR: File? = null
-        // Glide's own folder for it, which is there before Glide starts.
-        get() = field ?: Glide.getPhotoCacheDir(HiApplication.getAppContext(), "avatar").also { field = it }
-
-    var DEFAULT_AVATAR_FILE: File? = null
+    // Glide's own folder for it, which is there before Glide starts.
+    private val AVATAR_CACHE_DIR: File?
+        get() = Glide.getPhotoCacheDir(HiApplication.getAppContext(), "avatar")
 
     internal const val AVATAR_CACHE_MILLS = 3L * 24 * 60 * 60 * 1000
     internal const val AVATAR_404_CACHE_MILLS = 24L * 60 * 60 * 1000
@@ -75,18 +59,10 @@ object GlideHelper {
         AvatarModel.markClearCache(url)
     }
 
-    /** Deletes the downloaded avatars, and the default one, which is drawn again when next needed. */
+    /** Deletes the downloaded avatars. */
     @WorkerThread
     fun clearAvatarFiles() {
         AVATAR_CACHE_DIR?.listFiles()?.forEach { it.deleteRecursively() }
-    }
-
-    /** The default avatar's file, drawn now if it isn't there yet: Glide may need it before the start drew it, or after a clear. */
-    @WorkerThread
-    internal fun defaultAvatarFile(): File? {
-        val file = DEFAULT_AVATAR_FILE ?: return null
-        if (!file.exists()) writeDefaultFiles(file.parentFile)
-        return file.takeIf { it.exists() }
     }
 
     fun isOkToLoad(context: Context?): Boolean {
@@ -95,62 +71,5 @@ object GlideHelper {
             return !Utils.isDestroyed(activity)
         }
         return true
-    }
-
-    /**
-     * Sets the default avatar, in a circle. Its file is written in the background if missing: compressing the image
-     * on the main thread would hold up the screen.
-     */
-    @JvmStatic
-    fun initDefaultFiles() {
-        AVATAR_CACHE_DIR = Glide.getPhotoCacheDir(HiApplication.getAppContext(), "avatar")
-        val dir = AVATAR_CACHE_DIR
-        scope.launch { writeDefaultFiles(dir) }
-
-        DEFAULT_AVATAR_FILE = File(AVATAR_CACHE_DIR, "circle.png")
-    }
-
-    private fun defaultAvatars(): HashMap<String, Drawable> {
-        val avatars = HashMap<String, Drawable>()
-        avatars["circle"] = AppCompatResources.getDrawable(HiApplication.getAppContext(), R.drawable.avatar_default)!!
-        return avatars
-    }
-
-    // Each file is renamed into place once whole, so a reader never gets part of one.
-    @WorkerThread
-    @Synchronized
-    private fun writeDefaultFiles(dir: File?) {
-        val avatars = defaultAvatars()
-        for ((key, drawable) in avatars) {
-            val file = File(dir, "$key.png")
-            if (file.exists())
-                continue
-            val part = File(dir, "$key.png.part")
-            try {
-                FileOutputStream(part).use { out ->
-                    val b = drawableToBitmap(drawable)
-                    b.compress(Bitmap.CompressFormat.PNG, 100, out)
-                    b.recycle()
-                }
-            } catch (e: Exception) {
-                Logger.e(e)
-                continue
-            }
-            if (!part.renameTo(file))
-                part.delete()
-        }
-    }
-
-    private fun drawableToBitmap(drawable: Drawable): Bitmap {
-        if (drawable is BitmapDrawable) {
-            return drawable.bitmap
-        }
-
-        val bitmap = createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-
-        return bitmap
     }
 }

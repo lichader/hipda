@@ -27,33 +27,31 @@ class LegacyBeansTest {
 
     @Test
     fun aPictureCrossesAParcelWhole() {
-        val sent = ContentImg("https://img.invalid/a.jpg", 5_000_000_000L, "https://img.invalid/a.thumb.jpg").apply {
+        val sent = ContentImg("https://img.invalid/a.jpg", "https://img.invalid/a.thumb.jpg").apply {
             author = "作者甲"
             floor = 5
-            indexInPage = 3
         }
 
         val received = roundTrip(sent)
 
         assertEquals(
-            listOf("https://img.invalid/a.jpg", "https://img.invalid/a.thumb.jpg", "作者甲", 5, 3, 5_000_000_000L),
-            listOf(received.content, received.thumbUrl, received.author, received.floor, received.indexInPage, received.fileSize),
+            listOf("https://img.invalid/a.jpg", "https://img.invalid/a.thumb.jpg", "作者甲", 5),
+            listOf(received.content, received.thumbUrl, received.author, received.floor),
         )
     }
 
     @Test
     fun aPictureWithoutAnAuthorHasAnEmptyOneAfterAParcel() {
-        val sent = ContentImg("https://img.invalid/a.jpg", 0, "")
+        val sent = ContentImg("https://img.invalid/a.jpg", "")
 
         assertNull(sent.author)
         assertEquals(0, sent.floor)
-        assertEquals(0, sent.indexInPage)
         assertEquals("", roundTrip(sent).author)
     }
 
     @Test
     fun aPictureHoldsNoFileDescriptors() {
-        val picture = ContentImg("https://img.invalid/a.jpg", 0, "")
+        val picture = ContentImg("https://img.invalid/a.jpg", "")
 
         assertEquals(0, picture.describeContents())
         val array = ContentImg.CREATOR.newArray(3)

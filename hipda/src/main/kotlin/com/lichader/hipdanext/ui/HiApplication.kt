@@ -46,9 +46,7 @@ class HiApplication : Application(), Application.ActivityLifecycleCallbacks, Con
         application = this
         registerActivityLifecycleCallbacks(this)
 
-//        if (mSettings.get().isErrorReportMode()) {
         Thread.setDefaultUncaughtExceptionHandler(SimpleExceptionHandler())
-//        }
 
         UIUtils.setLightDarkThemeMode(mSettings.get())
         updated = mUpgradeMigration.get().migrate()

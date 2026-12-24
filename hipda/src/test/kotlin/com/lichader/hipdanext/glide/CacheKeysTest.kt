@@ -19,7 +19,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -37,9 +36,6 @@ class CacheKeysTest {
     private val avatarUrl = "https://img02.4d4y.com/forum/uc_server/data/avatar/000/12/34/56_avatar_middle.jpg"
     private val imageUrl = "https://img02.4d4y.com/forum/attachments/day_201010/1010101010abcdef.jpg"
     private val factories = MultiModelLoaderFactory(FactoryPools.threadSafeList())
-
-    @Before
-    fun setUp() = GlideHelper.initDefaultFiles()
 
     /** The bytes [key] gives Glide's disk cache key, as they are. */
     private fun diskCacheBytes(key: Key): ByteArray {
@@ -76,14 +72,6 @@ class CacheKeysTest {
     }
 
     @Test
-    fun anAvatarWithoutTheDefaultPictureKeepsItsOwnKey() {
-        val key = avatarLoadData(AvatarModel(avatarUrl, false)).sourceKey
-
-        assertArrayEquals("$avatarUrl#no-default".toByteArray(Charsets.UTF_8), diskCacheBytes(key))
-        assertEquals("70e9189c167b9eefaa3b85aada2d2d2eaa0eea8d2670d4a6d043286280726088", SafeKeyGenerator().getSafeKey(key))
-    }
-
-    @Test
     fun anImageKeepsItsDiskCacheKey() {
         val data = imageLoadData(GlideUrl(imageUrl))
 
@@ -104,15 +92,12 @@ class CacheKeysTest {
     }
 
     @Test
-    fun avatarModelsAreEqualByAddressAndKind() {
+    fun avatarModelsAreEqualByAddress() {
         val model = AvatarModel(avatarUrl)
 
         assertEquals(avatarUrl, model.url)
-        assertTrue(model.isDefaultWhenMissing)
-        assertFalse(AvatarModel(avatarUrl, false).isDefaultWhenMissing)
-        assertEquals(AvatarModel(avatarUrl, true), model)
-        assertEquals(31 * avatarUrl.hashCode() + 1, model.hashCode())
-        assertEquals(31 * avatarUrl.hashCode(), AvatarModel(avatarUrl, false).hashCode())
+        assertEquals(AvatarModel(avatarUrl), model)
+        assertEquals(avatarUrl.hashCode(), model.hashCode())
         assertEquals(avatarUrl, model.toString())
         assertNotEquals(AvatarModel("$avatarUrl?1"), model)
         assertFalse(model.equals(avatarUrl))
@@ -126,7 +111,6 @@ class CacheKeysTest {
         assertEquals(File(dir, "000_12_34_56_avatar_middle.jpg"), GlideHelper.getAvatarFile(avatarUrl))
         assertEquals(File(dir, "000_12_34_56_avatar_middle.jpg"), GlideHelper.getAvatarFile("$avatarUrl?1733400000000"))
         assertNull(GlideHelper.getAvatarFile(imageUrl))
-        assertEquals(File(dir, "circle.png"), GlideHelper.DEFAULT_AVATAR_FILE)
     }
 
     @Test
@@ -142,7 +126,6 @@ class CacheKeysTest {
         val refreshed = AvatarModel(url)
         assertTrue(refreshed.url, Regex("""\Q$url\E\?\d+""").matches(refreshed.url))
         assertEquals(file, GlideHelper.getAvatarFile(refreshed.url))
-        assertEquals(refreshed.url + "#no-default", AvatarModel(url, false).toString())
     }
 
     @Test
