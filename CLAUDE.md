@@ -28,7 +28,7 @@ Follow the official Kotlin coding conventions with four-space indentation; follo
 
 ## Kotlin
 
-Kotlin is compiled by AGP's built-in Kotlin support, so no `kotlin-android` plugin is applied; the root `build.gradle` pins the Kotlin version (`kotlin_version`). Kotlin targets the same JVM 21 bytecode as Java. Write new code in Kotlin. Annotation processing for Hilt runs through KSP (`ksp`, `kspTest`); Glide's compiler uses `annotationProcessor`, which only sees Java, so Glide's `AppGlideModule` stays in Java.
+Kotlin is compiled by AGP's built-in Kotlin support, so no `kotlin-android` plugin is applied; the root `build.gradle` pins the Kotlin version (`kotlin_version`). Kotlin targets the same JVM 21 bytecode as Java. Write new code in Kotlin. Annotation processing for Hilt runs through KSP (`ksp`); Glide's compiler uses `annotationProcessor`, which only sees Java, so Glide's `AppGlideModule` stays in Java.
 
 ## Testing Guidelines
 
