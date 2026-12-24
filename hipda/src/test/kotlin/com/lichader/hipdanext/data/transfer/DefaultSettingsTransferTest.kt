@@ -184,7 +184,6 @@ class DefaultSettingsTransferTest {
             putString(HiSettingsHelper.PERF_IMAGE_HOST, SECRET + "image host")
             putString(HiSettingsHelper.PERF_NOTI_SOUND, SECRET + "content://media/sound")
             putString(HiSettingsHelper.PERF_BLACKLIST, SECRET + "blocked user")
-            putBoolean(HiSettingsHelper.PERF_ERROR_REPORT_MODE, true)
         }
         PersistentCookieStore(context.getSharedPreferences("cookies-test", Context.MODE_PRIVATE)).add(
             URI("https://forum.invalid/"),

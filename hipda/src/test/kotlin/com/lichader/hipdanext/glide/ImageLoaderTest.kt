@@ -6,7 +6,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bumptech.glide.Glide
 import com.lichader.hipdanext.cache.ImageContainer
 import com.lichader.hipdanext.cache.ImageInfo
-import com.lichader.hipdanext.di.SingletonEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +47,7 @@ class ImageLoaderTest {
         val url = server.url("/forum/attachments/gone.jpg").toString()
         val events = Collections.synchronizedList(mutableListOf<GlideImageEvent>())
         listening.launch(start = CoroutineStart.UNDISPATCHED) { ImageEvents.events.filter { it.imageUrl == url }.collect { events += it } }
-        val loader = ImageLoader(context, SingletonEntryPoint.get().settings())
+        val loader = ImageLoader(context)
 
         // Glide waits for a download only off the main thread.
         Thread { loader.download(url, networkFetch = true) }.apply { start() }.join(10_000)

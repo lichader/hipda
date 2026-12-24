@@ -25,7 +25,6 @@ class ImageInfoTest {
         assertEquals(ImageInfo.IDLE, info.status)
         assertNull(info.path)
         assertNull(info.mime)
-        assertNull(info.message)
         assertEquals(0, info.width)
         assertEquals(0, info.height)
         assertEquals(0, info.progress)
@@ -39,7 +38,6 @@ class ImageInfoTest {
         val info = ImageInfo(null).apply {
             setPath("/cache/a")
             setMime("image/jpeg")
-            setMessage("failed")
             setProgress(40)
             setStatus(ImageInfo.FAIL)
         }
@@ -47,7 +45,6 @@ class ImageInfoTest {
         assertNull(info.url)
         assertEquals("/cache/a", info.path)
         assertEquals("image/jpeg", info.mime)
-        assertEquals("failed", info.message)
         assertEquals(40, info.progress)
         assertTrue(info.isFail)
     }

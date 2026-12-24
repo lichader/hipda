@@ -42,7 +42,7 @@ class SettingsRoundTripTest {
             listOf(
                 "PERF_SHOWSTICKTHREADS", "PERF_SORTBYPOSTTIME_BY_FORUM", "PERF_ADDTAIL", "PERF_TAILTEXT", "PERF_TAILURL",
                 "PERF_THEME", "PERF_WALLPAPER_COLORS", "PERF_NIGHT_THEME", "PERF_FONT", "PERF_FORUMS2",
-                "PERF_MAX_POSTS_IN_PAGE", "PERF_LAST_FORUM_ID", "PERF_ERROR_REPORT_MODE", "PERF_INSTALLED_VERSION",
+                "PERF_MAX_POSTS_IN_PAGE", "PERF_LAST_FORUM_ID", "PERF_INSTALLED_VERSION",
                 "PERF_NOTI_TASK_ENABLED", "PERF_NOTI_JOB_LAST_TIME", "PERF_NOTI_SOUND", "PERF_NOTI_SILENT_MODE",
                 "PERF_NOTI_SILENT_BEGIN", "PERF_NOTI_SILENT_END", "PERF_THREAD_TYPE_ID_", "PERF_LAST_TASK_TIME",
                 "PERF_CACHE_SIZE_IN_MB", "PERF_FORUM_SERVER", "PERF_IMAGE_HOST", "PERF_IMAGE_HOST_UPDATE_TIME",
@@ -54,7 +54,7 @@ class SettingsRoundTripTest {
                 HiSettingsHelper.PERF_THEME_MODE, HiSettingsHelper.PERF_WALLPAPER_COLORS, HiSettingsHelper.PERF_DARK_THEME,
                 HiSettingsHelper.PERF_FONT, HiSettingsHelper.PERF_FORUMS,
                 HiSettingsHelper.PERF_MAX_POSTS_IN_PAGE, HiSettingsHelper.PERF_LAST_FORUM_ID,
-                HiSettingsHelper.PERF_ERROR_REPORT_MODE, HiSettingsHelper.PERF_INSTALLED_VERSION,
+                HiSettingsHelper.PERF_INSTALLED_VERSION,
                 HiSettingsHelper.PERF_NOTI_TASK_ENABLED, HiSettingsHelper.PERF_NOTI_JOB_LAST_TIME,
                 HiSettingsHelper.PERF_NOTI_SOUND, HiSettingsHelper.PERF_NOTI_SILENT_MODE,
                 HiSettingsHelper.PERF_NOTI_SILENT_BEGIN, HiSettingsHelper.PERF_NOTI_SILENT_END,
@@ -95,7 +95,6 @@ class SettingsRoundTripTest {
         assertEquals("dark", settings.darkTheme)
         assertEquals("", settings.font)
         assertEquals(HiUtils.DEFAULT_FORUMS.toList(), settings.forums)
-        assertFalse(settings.isErrorReportMode)
         assertFalse(settings.isNotiTaskEnabled)
         assertEquals(emptyList<String>(), settings.blacklists)
         assertFalse(settings.isInBlacklist("user_1"))
@@ -150,7 +149,6 @@ class SettingsRoundTripTest {
                 "PERF_NIGHT_THEME" to "black",
                 "PERF_FONT" to "font.ttf",
                 "PERF_FORUMS2" to "2,6,",
-                "PERF_ERROR_REPORT_MODE" to true,
                 "PERF_NOTI_TASK_ENABLED" to true,
                 "PERF_BLACKLIST" to "user_1\nuser_2",
                 "PERF_FONT_SCALE" to 120,
@@ -205,7 +203,6 @@ class SettingsRoundTripTest {
         assertEquals("black", settings.darkTheme)
         assertEquals("font.ttf", settings.font)
         assertEquals(listOf(2, 6), settings.forums)
-        assertTrue(settings.isErrorReportMode)
         assertTrue(settings.isNotiTaskEnabled)
         assertEquals(listOf("user_1", "user_2"), settings.blacklists)
         assertTrue(settings.isInBlacklist("user_2"))
@@ -407,7 +404,6 @@ class SettingsRoundTripTest {
         settings.darkTheme = "black"
         settings.font = "font.ttf"
         settings.forums = listOf(2, 6)
-        settings.isErrorReportMode = true
         settings.isNotiTaskEnabled = true
         settings.blacklists = mutableListOf("user_1", "", "user_2")
         settings.fontScale = 120

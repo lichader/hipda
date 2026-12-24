@@ -9,22 +9,12 @@ import org.junit.Test
 class GlideImageEventTest {
 
     @Test
-    fun progressHasNoMessage() {
+    fun anEventCarriesTheAddressProgressAndStatus() {
         val event = GlideImageEvent("https://example.invalid/a.jpg", 42, ImageInfo.IN_PROGRESS)
 
         assertEquals("https://example.invalid/a.jpg", event.imageUrl)
         assertEquals(42, event.progress)
         assertEquals(ImageInfo.IN_PROGRESS, event.status)
-        assertNull(event.message)
-    }
-
-    @Test
-    fun aFailureMayCarryAMessage() {
-        val event = GlideImageEvent("https://example.invalid/a.jpg", -1, ImageInfo.FAIL, "message")
-
-        assertEquals(-1, event.progress)
-        assertEquals(ImageInfo.FAIL, event.status)
-        assertEquals("message", event.message)
-        assertNull(GlideImageEvent(null, 100, ImageInfo.IN_PROGRESS, null).imageUrl)
+        assertNull(GlideImageEvent(null, 100, ImageInfo.IN_PROGRESS).imageUrl)
     }
 }
