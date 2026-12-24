@@ -24,7 +24,6 @@ class AvatarStreamFetcher(private val client: OkHttpClient, model: AvatarModel) 
     private var stream: InputStream? = null
 
     private val stringUrl: String = model.url
-    private val defaultWhenMissing: Boolean = model.isDefaultWhenMissing
 
     override fun getDataClass(): Class<InputStream> {
         return InputStream::class.java
@@ -57,13 +56,7 @@ class AvatarStreamFetcher(private val client: OkHttpClient, model: AvatarModel) 
                 callback.onDataReady(null)
             } else if (f.length() == 0L) {
                 //avatar not found, cache with zero length file
-                if (!defaultWhenMissing) {
-                    callback.onLoadFailed(FileNotFoundException("No avatar: $stringUrl"))
-                    return
-                }
-                val s = FileInputStream(GlideHelper.defaultAvatarFile() ?: throw FileNotFoundException("No default avatar"))
-                stream = s
-                callback.onDataReady(s)
+                callback.onLoadFailed(FileNotFoundException("No avatar: $stringUrl"))
             } else {
                 val s = FileInputStream(f)
                 stream = s

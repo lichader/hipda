@@ -232,7 +232,6 @@ class FragmentUtilsTest {
             Constants.INTENT_SMS to FragmentArgs.Sms,
             Constants.INTENT_SEARCH to FragmentArgs.Search,
             Constants.INTENT_FAVORITE to FragmentArgs.Favorite,
-            Constants.INTENT_NEW_THREAD to FragmentArgs.NewThread(),
             Constants.INTENT_NEW_POSTS to FragmentArgs.NewPosts,
         )) {
             assertEquals(action, place, FragmentUtils.parse(intent(action)))
@@ -346,11 +345,6 @@ class FragmentUtilsTest {
 
         FragmentUtils.show(activity, FragmentUtils.parse(notification(1, 0, "200001", "someone")))
         assertEquals(SmsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
-
-        FragmentUtils.show(activity, FragmentArgs.NewThread(2, "p"))
-        val post = shadowOf(activity).nextStartedActivity
-        assertEquals(PostActivity::class.java.name, post.component?.className)
-        assertEquals(2, post.getIntExtra(PostActivity.ARG_FID_KEY, -1))
 
         FragmentUtils.show(activity, FragmentUtils.parseUrl(forum + "forumdisplay.php?fid=7"))
         val main = shadowOf(activity).nextStartedActivity

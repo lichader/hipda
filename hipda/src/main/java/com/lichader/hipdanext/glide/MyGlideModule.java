@@ -20,7 +20,6 @@ import com.lichader.hipdanext.okhttp.OkHttpHelper;
 import com.lichader.hipdanext.okhttp.ProgressListener;
 import com.lichader.hipdanext.okhttp.ProgressResponseBody;
 import com.lichader.hipdanext.okhttp.RetryIntercepter;
-import com.lichader.hipdanext.utils.Logger;
 import com.lichader.hipdanext.utils.Utils;
 
 
@@ -74,8 +73,6 @@ public class MyGlideModule extends AppGlideModule {
     public void applyOptions(@NonNull Context context, @NonNull GlideBuilder gb) {
         String cacheSizeStr = dependencies(context).settings().getStringValue(HiSettingsHelper.PERF_CACHE_SIZE_IN_MB, DEFAULT_CACHE_SIZE + "");
         gb.setDiskCache(new ExternalPreferredCacheDiskCacheFactory(context, diskCacheBytes(cacheSizeStr)));
-
-        GlideHelper.initDefaultFiles();
     }
 
     /**
@@ -104,9 +101,6 @@ public class MyGlideModule extends AppGlideModule {
                 .writeTimeout(OkHttpHelper.WRITE_TIMEOUT_SECS, TimeUnit.SECONDS)
                 .dns(dependencies(context).cachedDns());
 
-        if (Logger.isDebug()) {
-            //builder.addInterceptor(new LoggingInterceptor());
-        }
         builder.addInterceptor(new RetryIntercepter());
 
         HiPdaEndpoints endpoints = dependencies(context).endpoints();

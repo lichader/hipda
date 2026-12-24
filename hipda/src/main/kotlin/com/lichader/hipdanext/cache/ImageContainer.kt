@@ -18,11 +18,6 @@ object ImageContainer {
     }
 
     @Synchronized
-    fun markImageIdle(url: String?) {
-        IMAGES[url.orEmpty()]?.setStatus(ImageInfo.IDLE)
-    }
-
-    @Synchronized
     fun getImageInfo(url: String?): ImageInfo {
         return IMAGES[url.orEmpty()] ?: ImageInfo(url).also { IMAGES.put(url.orEmpty(), it) }
     }

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <item name="red" type="color">#FFFF4444</item>
-
-
-    <item name="textColorPrimary" type="color">#333333</item>
-
     <item name="hipda" type="color">#33B6EA</item>
     <item name="icon_blue" type="color">#2196F3</item>
 
@@ -15,6 +10,5 @@
     <color name="compose_window_background">#EAEEF2</color>
 
     <!-- Material Design colours, which came with the old screens' drawer library. -->
-    <color name="md_green_500">#4CAF50</color>
     <color name="md_yellow_500">#FFEB3B</color>
 </resources>

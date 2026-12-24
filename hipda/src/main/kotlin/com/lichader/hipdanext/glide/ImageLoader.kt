@@ -153,8 +153,6 @@ class ImageLoader @Inject constructor(
             imageInfo.setWidth(width)
             imageInfo.setHeight(height)
             imageInfo.setMime(mime)
-            imageInfo.setFileSize(cacheFile.length())
-            if (orientation > 0) imageInfo.setOrientation(orientation)
             ImageContainer.markImageReady(url, imageInfo)
         }
         ImageEvents.send(GlideImageEvent(url, 100, ImageInfo.SUCCESS))

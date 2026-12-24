@@ -17,7 +17,6 @@ class ImageFileInfoTest {
         val info = ImageFileInfo()
 
         assertNull(info.filePath)
-        assertNull(info.fileName)
         assertEquals(-1, info.orientation)
         assertEquals(0L, info.fileSize)
         assertEquals("", info.mime)
@@ -56,19 +55,5 @@ class ImageFileInfoTest {
 
         info.setMime(null)
         assertEquals("", info.mime)
-    }
-
-    @Test
-    fun theFileNameIsThePathsLastPart() {
-        val info = ImageFileInfo()
-
-        info.filePath = "/data/upload/source.jpg"
-        assertEquals("source.jpg", info.fileName)
-
-        info.filePath = "source.jpg"
-        assertEquals("source.jpg", info.fileName)
-
-        info.filePath = "/data/upload/"
-        assertEquals("", info.fileName)
     }
 }

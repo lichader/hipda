@@ -42,8 +42,6 @@ object FragmentUtils {
                 return FragmentArgs.Search
             } else if (Constants.INTENT_FAVORITE == intent.action) {
                 return FragmentArgs.Favorite
-            } else if (Constants.INTENT_NEW_THREAD == intent.action) {
-                return FragmentArgs.NewThread()
             } else if (Constants.INTENT_NEW_POSTS == intent.action) {
                 return FragmentArgs.NewPosts
             } else {
@@ -295,7 +293,6 @@ object FragmentUtils {
             is FragmentArgs.UserThreads -> showUserInfoActivity(activity, skipEnterAnim, args.uid, null, threads = true)
             is FragmentArgs.SmsDetail -> showSmsActivity(activity, skipEnterAnim, args.uid, args.username)
             is FragmentArgs.Forum -> showForum(activity, args.fid)
-            is FragmentArgs.NewThread -> showNewPostActivity(activity, args.fid, args.parentId)
             FragmentArgs.Sms, FragmentArgs.ThreadNotify, FragmentArgs.Favorite, FragmentArgs.Attention, FragmentArgs.MyThreads,
             FragmentArgs.MyReplies, is FragmentArgs.SearchFor -> showMainScreenPage(activity, args)
             FragmentArgs.Search, FragmentArgs.NewPosts, null -> {}

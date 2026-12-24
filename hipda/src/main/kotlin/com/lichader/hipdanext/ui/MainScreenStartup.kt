@@ -14,7 +14,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.lichader.hipdanext.async.NetworkReady
 import com.lichader.hipdanext.bean.HiSettingsHelper
 import com.lichader.hipdanext.data.update.UpdateSettings
-import com.lichader.hipdanext.glide.GlideHelper
 import com.lichader.hipdanext.okhttp.CachedDns
 import com.lichader.hipdanext.service.NotiHelper
 import com.lichader.hipdanext.service.NotiWorker
@@ -36,7 +35,6 @@ class MainScreenStartup @Inject constructor(
      * [firstStart] is false when the activity is recreated, as after a rotation; the one-off work is skipped then.
      */
     fun onCreate(activity: AppCompatActivity, firstStart: Boolean) {
-        GlideHelper.initDefaultFiles()
         notiHelper.initNotificationChannel()
         val permission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) UIUtils.toast("未授予通知权限，将无法显示新消息提醒")

@@ -465,7 +465,6 @@ class MainScreenActivity : AppCompatActivity() {
                 onAction(MainAction.Open(Destination.Me))
                 onAction(if (link == FragmentArgs.MyThreads) MainAction.MyThreads else MainAction.MyReplies)
             }
-            is FragmentArgs.NewThread -> FragmentUtils.show(this, link.copy(fid = forumId, parentId = sessionId), skipEnterAnim = true)
             else -> FragmentUtils.show(this, link, skipEnterAnim = true)
         }
     }

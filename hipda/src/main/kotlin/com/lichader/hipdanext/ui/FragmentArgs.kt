@@ -18,9 +18,6 @@ sealed interface FragmentArgs {
     /** The conversation with user [uid], [username]. */
     data class SmsDetail(val uid: String?, val username: String?) : FragmentArgs
 
-    /** The editor for a new thread in forum [fid], from the screen of session [parentId]. */
-    data class NewThread(val fid: Int = 0, val parentId: String? = null) : FragmentArgs
-
     /** 消息's list of messages. */
     data object Sms : FragmentArgs
 

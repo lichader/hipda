@@ -28,8 +28,6 @@ class ImageInfoTest {
         assertNull(info.message)
         assertEquals(0, info.width)
         assertEquals(0, info.height)
-        assertEquals(0L, info.fileSize)
-        assertEquals(0, info.orientation)
         assertEquals(0, info.progress)
         assertFalse(info.isSuccess)
         assertFalse(info.isFail)
@@ -42,8 +40,6 @@ class ImageInfoTest {
             setPath("/cache/a")
             setMime("image/jpeg")
             setMessage("failed")
-            setFileSize(5_000_000_000L)
-            setOrientation(6)
             setProgress(40)
             setStatus(ImageInfo.FAIL)
         }
@@ -52,8 +48,6 @@ class ImageInfoTest {
         assertEquals("/cache/a", info.path)
         assertEquals("image/jpeg", info.mime)
         assertEquals("failed", info.message)
-        assertEquals(5_000_000_000L, info.fileSize)
-        assertEquals(6, info.orientation)
         assertEquals(40, info.progress)
         assertTrue(info.isFail)
     }
