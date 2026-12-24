@@ -6,8 +6,8 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 /**
- * Parses a forum's thread list (`forumdisplay.php`). Same rules as the old `HiParserThreadList`,
- * without its side effects and filters: the app filters sticky and blacklisted threads.
+ * Parses a forum's thread list (`forumdisplay.php`). It doesn't filter the threads: the app
+ * leaves out sticky and blacklisted ones.
  */
 internal object ThreadListParser {
 
@@ -77,10 +77,8 @@ internal object ThreadListParser {
         val nums = row.select("td.nums").firstOrNull() ?: return null
         val replies = nums.select("strong").firstOrNull()?.text() ?: return null
         val views = nums.select("em").firstOrNull()?.text() ?: return null
-        val lastPost = row.select("td.lastpost cite").firstOrNull()?.text() ?: return null
-
-        val lastPage = row.select("span.threadpages a").lastOrNull()?.attr("href").orEmpty()
-            .between("page=", "&").takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+        // Who posted last isn't kept, but a row without it is still skipped.
+        if (row.selectFirst("td.lastpost cite") == null) return null
 
         return ThreadSummary(
             tid = titleLink.attr("href").between("tid=", "&"),
@@ -93,12 +91,9 @@ internal object ThreadListParser {
             author = authorLink.text(),
             authorId = userLink.between("uid=", "&"),
             timeCreate = timeCreate,
-            timeUpdate = row.select("td.lastpost em a").firstOrNull()?.text(),
             replyCount = replies,
             viewCount = views,
-            lastPost = lastPost,
             withPictures = row.select("img.attach").any { it.attr("src").endsWith("image_s.gif") },
-            maxPage = lastPage?.toInt() ?: 1,
         )
     }
 }

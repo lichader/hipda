@@ -19,7 +19,6 @@ class ThreadListParserTest {
 
         assertEquals(75, threads.size)
         assertEquals(38, threads.count { it.withPictures })
-        assertEquals(20, threads.count { it.maxPage > 1 })
     }
 
     @Test
@@ -30,8 +29,7 @@ class ThreadListParserTest {
             ThreadSummary(
                 tid = "3057651", title = "主题 1", titleColor = "#EE1B2E", type = null, isNew = false,
                 sticky = true, poll = false, author = "user_1", authorId = "200001", timeCreate = "2022-6-13",
-                timeUpdate = "2022-6-13 22:57", replyCount = "0", viewCount = "110740", lastPost = "user_1",
-                withPictures = false, maxPage = 1,
+                replyCount = "0", viewCount = "110740", withPictures = false,
             ),
             first,
         )
@@ -41,7 +39,6 @@ class ThreadListParserTest {
     fun realRowsWithPagesPicturesAndNewReplies() {
         val threads = ThreadListParser.parse(realPage).associateBy { it.tid }
 
-        assertEquals(10, threads.getValue("2602293").maxPage)
         assertEquals("459", threads.getValue("2602293").replyCount)
         assertEquals(true, threads.getValue("3478334").withPictures)
         assertEquals(true, threads.getValue("3478334").isNew)

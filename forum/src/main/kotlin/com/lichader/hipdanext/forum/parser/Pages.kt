@@ -24,7 +24,7 @@ internal object Pages {
     }
 
     /** Cloudflare's encoding: hex bytes, the first a key that each of the others is XORed with; null if not that. */
-    internal fun cloudflareEmail(code: String): String? {
+    fun cloudflareEmail(code: String): String? {
         if (code.length < 4 || code.length % 2 != 0 || !code.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
         val bytes = code.chunked(2).map { it.toInt(16) }
         val key = bytes.first()

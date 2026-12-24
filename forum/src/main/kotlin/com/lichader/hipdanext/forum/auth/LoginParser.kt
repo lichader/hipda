@@ -5,7 +5,7 @@ import com.lichader.hipdanext.forum.parser.Pages
 import org.jsoup.nodes.Document
 import java.security.MessageDigest
 
-/** Parses the login form and the login reply. Same rules as the app's old `LoginHelper`. */
+/** Parses the login form and the login reply. */
 internal object LoginParser {
 
     /** The reply's text on success: "欢迎您回来 <group> <username>". */

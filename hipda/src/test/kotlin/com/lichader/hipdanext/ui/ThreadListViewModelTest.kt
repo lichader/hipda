@@ -690,6 +690,6 @@ private const val SAVED_AT = 1_764_000_000_000
 
 private fun summary(tid: String) = ThreadSummary(
     tid = tid, title = "T", titleColor = null, type = null, isNew = false, sticky = false, poll = false,
-    author = "user_1", authorId = "200001", timeCreate = "2026-1-1", timeUpdate = null, replyCount = "0",
-    viewCount = "0", lastPost = "user_1", withPictures = false, maxPage = 1,
+    author = "user_1", authorId = "200001", timeCreate = "2026-1-1", replyCount = "0",
+    viewCount = "0", withPictures = false,
 )

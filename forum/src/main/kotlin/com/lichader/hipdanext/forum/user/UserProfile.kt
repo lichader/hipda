@@ -2,7 +2,6 @@ package com.lichader.hipdanext.forum.user
 
 /** A user's public profile, from `space.php?uid=`. */
 data class UserProfile(
-    val uid: String,
     val username: String,
     /** Whether the forum shows the user as online now; users who hide their status show as offline. */
     val online: Boolean,

@@ -28,13 +28,13 @@ class ThreadListCacheTest {
     private val threads = listOf(
         ThreadSummary(
             tid = "3000001", title = "周末去哪里骑车？", titleColor = "#EE1B2E", type = "聚会", isNew = true, sticky = false,
-            poll = true, author = "骑行老张", authorId = "100001", timeCreate = "2026-12-5", timeUpdate = "2026-12-5 09:41",
-            replyCount = "23", viewCount = "1200", lastPost = "lichader", withPictures = true, maxPage = 2,
+            poll = true, author = "骑行老张", authorId = "100001", timeCreate = "2026-12-5",
+            replyCount = "23", viewCount = "1200", withPictures = true,
         ),
         ThreadSummary(
             tid = "3000002", title = "置顶", titleColor = null, type = null, isNew = false, sticky = true, poll = false,
-            author = "管理员", authorId = "1", timeCreate = "2020-1-1", timeUpdate = null, replyCount = "0",
-            viewCount = "5", lastPost = "", withPictures = false, maxPage = 1,
+            author = "管理员", authorId = "1", timeCreate = "2020-1-1", replyCount = "0",
+            viewCount = "5", withPictures = false,
         ),
     )
 
@@ -99,6 +99,26 @@ class ThreadListCacheTest {
         File(context.cacheDir, "thread-lists/2-default.json").writeText("{not json")
 
         assertNull(cache.read(2, null))
+    }
+
+    /** Releases up to v4 saved a thread with its last poster, the time of the last post and its page count. */
+    @Test
+    fun aFileSavedWithFieldsNoLongerKeptStillLoads() = runBlocking {
+        File(context.cacheDir, "thread-lists").mkdirs()
+        File(context.cacheDir, "thread-lists/2-default.json").writeText(
+            """{"version":1,"uid":"200001","savedAt":1700000000000,"threads":[""" +
+                """{"tid":"3000001","title":"周末去哪里骑车？","titleColor":"#EE1B2E","type":"聚会","isNew":true,"sticky":false,""" +
+                """"poll":true,"author":"骑行老张","authorId":"100001","timeCreate":"2026-12-5","timeUpdate":"2026-12-5 09:41",""" +
+                """"replyCount":"23","viewCount":"1200","lastPost":"lichader","withPictures":true,"maxPage":2},""" +
+                """{"tid":"3000002","title":"置顶","isNew":false,"sticky":true,"poll":false,"author":"管理员","authorId":"1",""" +
+                """"timeCreate":"2020-1-1","replyCount":"0","viewCount":"5","lastPost":"","withPictures":false,"maxPage":1}],""" +
+                """"types":[{"id":"","name":"全部"},{"id":"9","name":"聚会"}]}""",
+        )
+
+        val saved = cache.read(2, null)!!
+        assertEquals(threads, saved.threads)
+        assertEquals(types, saved.types)
+        assertEquals(1_700_000_000_000, saved.savedAt)
     }
 
     @Test

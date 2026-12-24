@@ -97,7 +97,7 @@ class ThreadParserTest {
 
         val parts = parseHtml(html, "3000001").posts[0].parts
 
-        assertTrue(Part.AttachedImage(base + "attachment.php?aid=2&noupdate=yes", Math.round(120.5 * 1024), "") in parts)
+        assertTrue(Part.AttachedImage(base + "attachment.php?aid=2&noupdate=yes", "") in parts)
     }
 
     @Test
@@ -123,7 +123,7 @@ class ThreadParserTest {
         assertTrue(Part.ExternalImage("https://example.invalid/external.jpg") in parts)
         // A relative address is made absolute first, as before, so it counts as another site's.
         assertTrue(Part.ExternalImage(base + "relative/unknown.gif") in parts)
-        assertTrue(Part.AttachedImage(base + "attachment.php?aid=2&noupdate=yes", Math.round(120.5 * 1024), "") in parts)
+        assertTrue(Part.AttachedImage(base + "attachment.php?aid=2&noupdate=yes", "") in parts)
         assertTrue(Part.Attachment("attachment.php?aid=3", "文件.zip", "(1.2 MB, 下载次数: 3)") in parts)
         assertTrue(Part.Attachment("attachment.php?aid=1", "附件链接", null) in parts)
         // The forum's icons and base64 images are left out.
@@ -137,8 +137,8 @@ class ThreadParserTest {
         val table = parts.indexOf(Part.Text("单元格1", RunStyle()))
         assertEquals(listOf(Part.LineBreak, Part.Space), parts.subList(table - 2, table))
         assertTrue(Part.Unparsed("marquee", "<marquee>\n 未知标签\n</marquee>") in parts || parts.any { it is Part.Unparsed && it.tag == "marquee" })
-        assertTrue(Part.Video("http://v.youku.com/v_show/id_XNzIy.html", youku = true) in parts)
-        assertTrue(Part.Video("https://example.invalid/video.swf", youku = false) in parts)
+        assertTrue(Part.Video("http://v.youku.com/v_show/id_XNzIy.html") in parts)
+        assertTrue(Part.Video("https://example.invalid/video.swf") in parts)
         assertTrue(parts.none { it is Part.Text && it.text.contains("图片标题") })
     }
 
@@ -148,8 +148,8 @@ class ThreadParserTest {
 
         assertEquals(
             listOf(
-                Part.AttachedImage(base + "attachments/day_261128/b.jpg", Math.round(100.1 * 1024), base + "attachments/day_261128/thumb.b.jpg"),
-                Part.AttachedImage("", 0, ""),
+                Part.AttachedImage(base + "attachments/day_261128/b.jpg", base + "attachments/day_261128/thumb.b.jpg"),
+                Part.AttachedImage("", ""),
             ),
             post.parts.takeLast(2),
         )

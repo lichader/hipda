@@ -11,9 +11,8 @@ import org.jsoup.nodes.TextNode
 import org.jsoup.safety.Safelist
 
 /**
- * Parses a thread page (`viewthread.php`) into posts with structured content. Same rules as the
- * old `HiParserThreadDetail`, which built the app's HTML as it went; the app now does that from
- * the [Part]s. The page is changed while parsing (the poll and some nodes are removed).
+ * Parses a thread page (`viewthread.php`) into posts with structured content; the app builds what
+ * it shows from the [Part]s. The page is changed while parsing (the poll and some nodes are removed).
  */
 internal object ThreadParser {
 
@@ -141,8 +140,7 @@ internal object ThreadParser {
 
         // Attached images listed under the message.
         for (dl in postE.select("table tbody tr td.postcontent div.defaultpost div.postmessage div.t_msgfontfix div.postattachlist dl.attachimg")) {
-            val size = dl.selectFirst("em")?.let { sizeInBytes(it.text().between("(", ")")) } ?: 0L
-            dl.selectFirst("img")?.let { parts += attachedImage(it, size, baseUrl) }
+            dl.selectFirst("img")?.let { parts += attachedImage(it, baseUrl) }
         }
         // Other attachments.
         postE.select("dl.t_attachlist p.attachname").forEachIndexed { j, name ->
@@ -357,9 +355,9 @@ internal object ThreadParser {
             if (url.startsWith("http://player.youku.com/player.php")) {
                 url = "http://v.youku.com/v_show/id_" + url.between("sid/", "/v.swf")
                 if (!url.endsWith(".html")) url += ".html"
-                parts += Part.Video(url, youku = true)
+                parts += Part.Video(url)
             } else if (url.startsWith("http")) {
-                parts += Part.Video(url, youku = false)
+                parts += Part.Video(url)
             }
         }
 
@@ -367,12 +365,7 @@ internal object ThreadParser {
             val src = absolute(img.attr("src"), baseUrl)
             val id = img.attr("id")
             when {
-                id.startsWith("aimg") || src.contains("images/common/none.gif") -> {
-                    // Found by its id rather than a selector, which an id with special characters would break.
-                    val menu = img.parent()?.parent()?.getElementsByAttributeValue("id", "${id}_menu")?.firstOrNull { it.tagName() == "div" }
-                    val size = menu?.let { sizeInBytes(it.text().between("(", ")")) } ?: 0L
-                    parts += attachedImage(img, size, baseUrl)
-                }
+                id.startsWith("aimg") || src.contains("images/common/none.gif") -> parts += attachedImage(img, baseUrl)
                 src.contains(SMILIES) -> parts += Part.Smiley(src)
                 // The forum's own icons and inline base64 images are left out.
                 src.contains(FORUM_IMAGES) || src.contains("data:image/") -> {}
@@ -382,7 +375,7 @@ internal object ThreadParser {
         }
     }
 
-    private fun attachedImage(img: Element, size: Long, baseUrl: String): Part.AttachedImage {
+    private fun attachedImage(img: Element, baseUrl: String): Part.AttachedImage {
         val src = absolute(img.attr("src"), baseUrl)
         val file = absolute(img.attr("file"), baseUrl)
         var onclick = img.attr("onclick")
@@ -391,28 +384,13 @@ internal object ThreadParser {
         val thumbUrl = if (src.isNotEmpty() && src.contains("thumb.")) src else ""
         var fullUrl = onclick.ifEmpty { file }
         if (fullUrl.isEmpty()) fullUrl = thumbUrl
-        return Part.AttachedImage(fullUrl, size, thumbUrl)
+        return Part.AttachedImage(fullUrl, thumbUrl)
     }
 
     private fun absolute(url: String, baseUrl: String): String = if (url.isEmpty() || url.contains("://")) url else baseUrl + url
 
     /** Old forum domain links in signatures point at the current one. */
     private fun replaceOldDomain(url: String): String = if (url.contains(".hi-pda.com")) url.replace(".hi-pda.com", ".4d4y.com") else url
-
-    /** "708 Bytes", "100.1 KB", "2.22 MB" in bytes; -1 if unreadable, as before. */
-    private fun sizeInBytes(text: String): Long {
-        val size = text.trim().uppercase()
-        return try {
-            when {
-                size.endsWith("KB") -> Math.round(size.replace("KB", "").trim().toDouble() * 1024)
-                size.endsWith("MB") -> Math.round(size.replace("MB", "").trim().toDouble() * 1024 * 1024)
-                size.endsWith("BYTES") -> size.replace("BYTES", "").trim().toLong()
-                else -> -1
-            }
-        } catch (e: NumberFormatException) {
-            -1
-        }
-    }
 
     /** The ASCII digits of [text] as a number, or 0. */
     private fun digits(text: String): Int = text.filter { it in '0'..'9' }.toIntOrNull() ?: 0

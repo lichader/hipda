@@ -51,7 +51,7 @@ class LoginParserTest {
 
     @Test
     fun passwordIsSentAsTheMd5OfTheEscapedPlainText() {
-        // md5("secret") and md5("a\\\\b\\\"c"), the digests the old LoginHelper computed.
+        // md5("secret") and md5("a\\\\b\\\"c").
         assertEquals("5ebe2294ecd0e0f08eab7690d2a6ee69", forumPassword("secret"))
         assertEquals(md5Hex("a\\\\b\\\"c"), forumPassword("a\\b\"c"))
         assertEquals("", forumPassword(""))

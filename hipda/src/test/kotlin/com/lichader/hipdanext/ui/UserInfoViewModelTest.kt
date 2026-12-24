@@ -183,7 +183,6 @@ class UserInfoViewModelTest {
             requested += uid
             error?.let { throw it }
             val profile = UserProfile(
-                uid = uid,
                 username = "user_1",
                 online = true,
                 avatarUrl = "https://img.invalid/a.jpg",
