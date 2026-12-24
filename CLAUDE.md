@@ -6,7 +6,7 @@ HiPDA Next is an unofficial Android client for the HiPDA forum, built with Kotli
 
 - `hipda/`: application module. All app code is Kotlin, in `src/main/kotlin/com/lichader/hipdanext/` (tests under `src/test/kotlin/`), grouped into `ui`, `bean`, `db`, `okhttp`, `glide`, `job`, `async`, `cache`, `service`, and `utils` packages.
 - `hipda/src/main/java/com/lichader/hipdanext/glide/MyGlideModule.java`: the one Java file. It stays Java because Glide's compiler runs through `annotationProcessor`, which only sees Java, and KSP support for Glide's add-on libraries is incomplete.
-- `hipda/src/main/res/`: layouts, strings, themes, menus, and images, including the forum's smileys (`drawable-nodpi`, with the dark copies in `drawable-night-nodpi`); `src/main/assets/` contains release notes, licenses, and donor information.
+- `hipda/src/main/res/`: strings, themes, and images, including the forum's smileys (`drawable-nodpi`, with the dark copies in `drawable-night-nodpi`); `src/main/assets/` contains the release notes and licenses.
 - `forum/`: pure Kotlin/JVM library (no Android SDK) with the site adapter, the only code that builds forum URLs and reads its HTML. Sources are under `src/main/kotlin/com/lichader/hipdanext/forum/`; page fixtures for its tests are under `src/test/resources/fixtures/`.
 - Root Gradle files define shared SDK versions and repositories; `gradle/wrapper/` pins Gradle 9.6.0 (AGP 9.5.3).
 
@@ -24,7 +24,7 @@ Use JDK 21 (pinned in `gradle/gradle-daemon-jvm.properties`; `.sdkmanrc` names t
 
 ## Coding Style & Naming Conventions
 
-Follow the official Kotlin coding conventions with four-space indentation; follow surrounding XML formatting. Use `PascalCase` class names, `camelCase` functions, and `UPPER_SNAKE_CASE` constants. Name Android resources in `lower_snake_case`, such as `fragment_thread_detail.xml`. The one Java file, `MyGlideModule.java`, uses four-space indentation and same-line opening braces. Newer Java library APIs are not desugared, so check that any `java.*` API you call exists at the minimum API level (lint flags those that do not). No standalone formatter is configured.
+Follow the official Kotlin coding conventions with four-space indentation; follow surrounding XML formatting. Use `PascalCase` class names, `camelCase` functions, and `UPPER_SNAKE_CASE` constants. Name Android resources in `lower_snake_case`, such as `item_simple_dialog.xml`. The one Java file, `MyGlideModule.java`, uses four-space indentation and same-line opening braces. Newer Java library APIs are not desugared, so check that any `java.*` API you call exists at the minimum API level (lint flags those that do not). No standalone formatter is configured.
 
 ## Kotlin
 
@@ -54,4 +54,4 @@ Pull requests are squash-merged, and the PR title becomes the commit subject on 
 
 ## Security & Configuration
 
-Keep credentials, signing keys, and machine-specific settings out of commits. `local.properties` and `fabric.properties` are ignored. The tracked `gradle.properties` holds only non-secret project settings required to build; put signing keys and passwords in `~/.gradle/gradle.properties`. CI builds debug and release APKs, runs the unit tests with coverage (shown in the job summary, not enforced), and lints on every push using `.github/workflows/build.yml`.
+Keep credentials, signing keys, and machine-specific settings out of commits. `local.properties` is ignored. The tracked `gradle.properties` holds only non-secret project settings required to build; put signing keys and passwords in `~/.gradle/gradle.properties`. CI builds debug and release APKs, runs the unit tests with coverage (shown in the job summary, not enforced), and lints on every push using `.github/workflows/build.yml`.

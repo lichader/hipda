@@ -5,8 +5,8 @@ import com.lichader.hipdanext.forum.post.PostTarget
 import java.net.URLEncoder
 
 /**
- * URLs of the forum's pages. They replace the static `HiUtils.*Url` fields one feature at a
- * time, and are built from [ForumConfig] on each call, so a server change applies at once.
+ * URLs of the forum's pages. They are built from [ForumConfig] on each call, so a server change
+ * applies at once.
  */
 class HiPdaEndpoints(private val config: ForumConfig) {
 

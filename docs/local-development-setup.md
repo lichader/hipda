@@ -1,6 +1,6 @@
 # Local Development Setup
 
-Status: draft. Updated on 2026-11-27 for the Android 17 toolchain (AGP 9.5.3, Gradle 9.6.0, JDK 21, compile SDK 37) and Android SDK command-line tools 23.0. The command-line build matches the CI workflow ([.github/workflows/build.yml](../.github/workflows/build.yml)), which builds debug and release APKs and runs lint on every push. The bootstrap script has been tested on Linux x86_64 only; its macOS paths and the Android Studio steps have not been tested end to end.
+Status: draft. Updated on 2026-11-27 for the Android 17 toolchain (AGP 9.5.3, Gradle 9.6.0, JDK 21, compile SDK 37.1) and Android SDK command-line tools 23.0. The command-line build matches the CI workflow ([.github/workflows/build.yml](../.github/workflows/build.yml)), which builds debug and release APKs and runs lint on every push. The bootstrap script has been tested on Linux x86_64 only; its macOS paths and the Android Studio steps have not been tested end to end.
 
 This guide covers building, installing, and checking HiPDA Next on your own machine. For project layout and coding conventions, see [CLAUDE.md](../CLAUDE.md).
 
@@ -92,7 +92,7 @@ sdk.dir=/Users/you/Library/Android/sdk
 
 Android Studio creates this file automatically when it opens the project. Setting `ANDROID_HOME` also works in place of `sdk.dir`.
 
-No other local configuration is needed for a debug build. In particular, the README's instruction to copy `fabric.properties.example` is outdated: that file does not exist and the build has no Fabric configuration.
+No other local configuration is needed for a debug build.
 
 ## 4. Build
 
@@ -135,7 +135,7 @@ The first command runs the JVM tests: the site adapter's parser and API tests, a
 
 ## Using Android Studio
 
-Open the repository root with *File > Open*. Use an Android Studio release that supports AGP 9.1 and API 37; older releases will refuse to sync. If Studio offers a further AGP upgrade, treat it as a separate change.
+Open the repository root with *File > Open*. Use an Android Studio release that supports AGP 9.5 and API 37; older releases will refuse to sync. If Studio offers a further AGP upgrade, treat it as a separate change.
 
 Studio follows the project's Daemon JVM criteria (Java 21) when its Gradle JDK setting allows it; otherwise set *Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK* to a JDK 21, such as Studio's bundled JDK if it is version 21.
 
@@ -143,7 +143,7 @@ The repository does not track `.idea/`; Android Studio rebuilds it from the Grad
 
 ## Release Builds
 
-`./gradlew :hipda:assembleRelease` produces `hipda/build/outputs/apk/release/hipda-release-unsigned.apk` with R8 minification. (The old `hipda-ng-release.apk` rename relied on a variant API that AGP 9 removed.) The build has no signing configuration, so the APK is unsigned and must be signed with `apksigner` before it can be installed. Keep keystores and passwords out of the repository; put any signing properties in `~/.gradle/gradle.properties`.
+`./gradlew :hipda:assembleRelease` builds the release APK under `hipda/build/outputs/apk/release/` with R8 minification. It is signed when `RELEASE_KEYSTORE` and `RELEASE_KEYSTORE_PASSWORD` are set, and unsigned without them; see [versioning](versioning.md). Keep keystores and passwords out of the repository.
 
 ## Troubleshooting
 
