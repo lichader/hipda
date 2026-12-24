@@ -21,7 +21,7 @@ scripts/forum-captures.sh pull /tmp/captures     # copy the files to this machin
 scripts/forum-captures.sh stop                   # turn recording off, delete the files on the device
 ```
 
-File names start with the time and a sequence number, then the method and the URL path, for example `20261128-131500-0003-GET-forum_pm.php_action=viewblack.html`. When testing with the owner's account, follow the account rules in the plan's [to-do list](architecture-layering-plan.md#next-work): only actions that affect the owner.
+File names start with the time and a sequence number, then the method and the URL path, for example `20261128-131500-0003-GET-forum_pm.php_action=viewblack.html`. When testing with the owner's account, follow the account rules in the [to-do list](architecture.md#next-work): only actions that affect the owner.
 
 ## From capture to fixture
 

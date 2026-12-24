@@ -7,7 +7,7 @@ Four findings are still open or partly addressed; each has its own file, with da
 ## What is left
 
 - **[TD-35](td-35-emoji-rendering-rescans-the-full-draft-on-each-edit.md)** (open): measure typing in a long smiley-heavy draft before changing how the editor rescans it.
-- **[TD-40](td-40-the-target-30-build-needs-a-staged-platform-upgrade.md)** (partly addressed): the device checks on the other API levels and real devices, and the owner's checks on the real account; the matrix and the release checklist are in the [Android 17 migration](../android-17-migration.md).
+- **[TD-40](td-40-the-target-30-build-needs-a-staged-platform-upgrade.md)** (partly addressed): the device checks on the other API levels and real devices, and the owner's checks on the real account; the matrix is in the [device checks](../device-checks.md).
 - **[TD-44](td-44-ui-persistence-parsing-and-account-state-are-tightly-coupled.md)** (partly addressed): `MainScreenActivity` (about 1,090 lines) and `ThreadScreenViewModel` (about 730) are still large; split them one responsibility at a time.
 - **[TD-45](td-45-accessibility-and-ui-text-need-a-dedicated-pass.md)** (open): move the UI text into resources, and do a TalkBack, keyboard, large-font and contrast pass on a device.
 
@@ -33,7 +33,7 @@ Each finding file also names its evidence:
 | --- | --- | --- | --- |
 | TD-01 | P1 | Auth cookies are attached using URL substring matching | Fixed. One limit: Android's DownloadManager adds request headers again on a redirect, so a forum attachment that redirected off the forum would still carry the cookie; no such redirect has been seen |
 | TD-02 | P1 | Credential storage silently falls back to plaintext | Fixed |
-| TD-03 | P2 | Backup rules omit encrypted credentials and session data | Fixed in configuration; a real restore onto another device has not been tried (see the [release checklist](../android-17-migration.md#release-checklist)) |
+| TD-03 | P2 | Backup rules omit encrypted credentials and session data | Fixed in configuration; a real restore onto another device has not been tried (see the [release checklist](../versioning.md#release-checklist)) |
 | TD-04 | P2 | FileProvider permits an unnecessarily broad external path | Fixed |
 | TD-05 | P2 | Logging and cleartext policies need explicit boundaries | Fixed |
 | TD-06 | P1 | Saving an image writes extra bytes | Fixed |

@@ -8,7 +8,7 @@ Source: `EmojiEditText` and `EmojiHandler.addEmojis()` in the `emoji` module (re
 
 **Improve:** Update only affected text ranges with bounded token parsing and preserve spans outside the edit. **Verify:** Measure typing and pasting long emoji-heavy drafts, deletion across token boundaries, and long attachment IDs.
 
-**Decision 2026-12-02:** deferred to v2. The owner decided not to fix findings in the View-based screens that the Compose redesign (decision D1 in the [layering plan](../architecture-layering-plan.md)) replaces. Check the redesigned screen against this finding instead, so that it does not come back.
+**Decision 2026-12-02:** deferred to v2. The owner decided not to fix findings in the View-based screens that the Compose redesign (decision D1 in the [architecture](../architecture.md)) replaces. Check the redesigned screen against this finding instead, so that it does not come back.
 
 **Update 2026-12-05:** the `emoji` module is gone. `PostTextBox.onTextChanged()` calls `SmileySpans.update()`, which still rescans the whole draft on each edit. The image code has no fixed lookahead any more: its id runs to the next `[/attachimg]`.
 

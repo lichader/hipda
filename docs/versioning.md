@@ -43,6 +43,17 @@ If master gains a commit while the workflow runs, the push is refused and nothin
 
 GitHub doesn't start workflows for a push made with a workflow's own token, so the `chore: 发布 vN` commit gets no Build run or alpha build. It changes only `version.properties` and `release-notes.txt`.
 
+### Release checklist
+
+Before each release, in this order:
+
+1. [ ] The Build workflow passed on master's commit: debug and release APKs, unit tests, lint.
+2. [ ] The [device checks](device-checks.md) that the release's changes touch, on the API 37 emulator at least, and on a real phone for anything about notifications, posting or login.
+3. [ ] The minified release APK, tested apart from the debug build: install the latest alpha build (it is the release build, signed with the release key) and open the main screen, a thread, the picture viewer and the settings.
+4. [ ] An in-place upgrade from the previous HiPDA Neo release (`hipda-N.apk` from the Releases page) to the alpha build, with the release key on both, keeping the login, drafts, history, preferences and scheduled work. Skip it for the first HiPDA Neo release, which has no earlier one: HiPDA Next has another application ID. An old 5.0.x or debug build has another signature and can't be upgraded in place.
+5. [ ] Backup and restore of encrypted preferences and cookies (TD-03): the rules are in place for every Android version; a real restore onto another device is still to be tried.
+6. [ ] Run the Release workflow (above), which writes the version metadata and the release notes, and builds, signs and checks the APK.
+
 ### Alpha builds
 
 Every push to master publishes an alpha build once the build, tests and lint pass: the `alpha` job in `.github/workflows/build.yml`.
