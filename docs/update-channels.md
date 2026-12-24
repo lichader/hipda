@@ -69,7 +69,7 @@ Each channel's release carries a small `update.json` next to its APK. The app re
 - **Installing**, inside the app:
   1. Show the version, size and notes, with a 下载并安装 button.
   2. Download the APK with a plain OkHttp client (no forum cookies) into the app's cache.
-  3. Check its size and SHA-256 against the manifest, and that it is `com.lichader.hipdanext` signed with the app's own certificate. Android refuses an update signed with another key anyway; checking first gives a clear error.
+  3. Check its size and SHA-256 against the manifest, and that it is `com.lichader.hipda` signed with the app's own certificate. Android refuses an update signed with another key anyway; checking first gives a clear error.
   4. Install it through a `PackageInstaller` session. This needs the `REQUEST_INSTALL_PACKAGES` permission. If the user hasn't allowed HiPDA Neo to install apps (`canRequestPackageInstalls()`), the app opens that system setting first. Android asks the user to confirm each install. From Android 12, an app that installed its own last update can ask to skip that confirmation; that can come later.
 
   A missing APK, a network error, or a file that doesn't match update.json stops the install with a message to try again later; nothing is installed. The downloaded APK is deleted once the installer has it.

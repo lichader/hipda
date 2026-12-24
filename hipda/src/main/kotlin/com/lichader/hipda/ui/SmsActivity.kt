@@ -1,0 +1,104 @@
+package com.lichader.hipda.ui
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lichader.hipda.bean.HiSettingsHelper
+import com.lichader.hipda.cache.SmallImages
+import com.lichader.hipda.data.messages.ConversationsChanged
+import com.lichader.hipda.forum.HiPdaEndpoints
+import com.lichader.hipda.ui.conversation.ConversationActions
+import com.lichader.hipda.ui.conversation.ConversationScreen
+import com.lichader.hipda.ui.main.AvatarSource
+import com.lichader.hipda.ui.main.readAppearance
+import com.lichader.hipda.ui.thread.LocalSmallImages
+import com.lichader.hipda.ui.theme.HiPdaTheme
+import com.lichader.hipda.ui.theme.TextScale
+import com.lichader.hipda.utils.UIUtils
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+/**
+ * A private message conversation with one user, drawn in Compose. It opens on top once: a link or notification for
+ * another user's conversation shows that one here instead, as before.
+ */
+@AndroidEntryPoint
+class SmsActivity : AppCompatActivity() {
+
+    // 字体大小 takes the place of the system's text size.
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(TextScale.wrap(this, newBase))
+
+    @Inject lateinit var settings: HiSettingsHelper
+    @Inject lateinit var endpoints: HiPdaEndpoints
+    @Inject lateinit var conversationsChanged: ConversationsChanged
+
+    private var uid by mutableStateOf("")
+    private var author by mutableStateOf("")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        show(intent)
+        val appearance = readAppearance(settings)
+        val actions = ConversationActions(
+            onBack = ::finish,
+            onUser = { uid, name -> FragmentUtils.showUserInfoActivity(this, false, uid, name) },
+            onLink = ::openLink,
+            onCleared = ::cleared,
+        )
+        setContent {
+            HiPdaTheme(black = appearance.black, wallpaperColors = appearance.wallpaperColors) {
+                // Each user's conversation has its own view model, so another one starts afresh.
+                key(uid) {
+                    val viewModel: ConversationViewModel = viewModel(key = "conversation-$uid")
+                    viewModel.setUser(uid)
+                    CompositionLocalProvider(LocalSmallImages provides remember { SmallImages(endpoints) }) {
+                        ConversationScreen(
+                            viewModel, uid, author, settings,
+                            avatars = AvatarSource(endpoints::avatar),
+                            actions = actions,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        show(intent)
+    }
+
+    private fun show(intent: Intent) {
+        uid = intent.getStringExtra(ARG_UID).orEmpty()
+        author = intent.getStringExtra(ARG_AUTHOR).orEmpty()
+    }
+
+    /** As the old message text did: a forum address opens in the app, anything else in the in-app browser. */
+    private fun openLink(url: String) {
+        val link = FragmentUtils.parseUrl(url)
+        if (link != null) FragmentUtils.show(this, link) else UIUtils.openUrlInApp(this, url)
+    }
+
+    /** 清空短消息 is done: the message list loads again and this screen closes. */
+    private fun cleared() {
+        conversationsChanged.send(Unit)
+        finish()
+    }
+
+    companion object {
+        const val ARG_AUTHOR = "AUTHOR"
+        const val ARG_UID = "UID"
+    }
+}

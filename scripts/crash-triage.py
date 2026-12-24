@@ -30,7 +30,7 @@ import urllib.request
 import zipfile
 
 BOT = "github-actions[bot]"
-APP_FRAME = "com.lichader.hipdanext."
+APP_FRAME = "com.lichader.hipda."
 # The form's field labels (.github/ISSUE_TEMPLATE/crash.yml).
 VERSION_FIELD = "版本"
 TRACE_FIELD = "异常堆栈"

@@ -1,0 +1,35 @@
+package com.lichader.hipda.utils
+
+import android.util.Log
+import com.lichader.hipda.BuildConfig
+
+/**
+ * https://github.com/qii/weiciyuan/blob/0.50/src/org/qii/weiciyuan/support/debug/AppLogger.java
+ */
+object Logger {
+
+    private const val TAG = "HiLogger"
+
+    fun v(msg: String?) {
+        if (isDebug()) Log.v(TAG, buildMessage(msg))
+    }
+
+    fun e(msg: String?) {
+        Log.e(TAG, buildMessage(msg))
+    }
+
+    fun e(thr: Throwable?) {
+        Log.e(TAG, buildMessage("error"), thr)
+    }
+
+    // Called straight from the methods above, so the third frame is always their caller. Only a debug build names
+    // it: finding it fills in a stack trace on every call.
+    private fun buildMessage(msg: String?): String {
+        if (!isDebug()) return msg.toString()
+        val caller = Throwable().fillInStackTrace().stackTrace[2]
+        return caller.fileName + "." + caller.methodName + "(): " + msg
+    }
+
+    @JvmStatic
+    fun isDebug(): Boolean = BuildConfig.DEBUG
+}

@@ -1,0 +1,91 @@
+package com.lichader.hipda.cache
+
+import java.io.File
+
+/**
+ * store loaded image's size
+ *
+ * Each field is read as a property and written with its setter, as Kotlin and Java callers did when this class was
+ * Java (`ImageLoader` calls the setters).
+ */
+class ImageInfo(val url: String?) {
+
+    private var mWidth = 0
+    private var mHeight = 0
+    private var mPath: String? = null
+    private var mMime: String? = null
+    private var mProgress = 0
+    private var mStatus = IDLE
+
+    fun setHeight(height: Int) {
+        mHeight = height
+    }
+
+    fun setMime(mime: String?) {
+        mMime = mime
+    }
+
+    fun setPath(path: String?) {
+        mPath = path
+    }
+
+    fun setWidth(width: Int) {
+        mWidth = width
+    }
+
+    val height: Int
+        get() = mHeight
+
+    val width: Int
+        get() = mWidth
+
+    val path: String?
+        get() = mPath
+
+    val mime: String?
+        get() = mMime
+
+    /** Downloaded, and its file is still in the disk cache, which may have evicted or cleared it (TD-31). */
+    val isSuccess: Boolean
+        get() = isDownloaded && File(mPath!!).isFile
+
+    /** Downloaded, as far as is known without reading the disk: its file may have gone since ([isSuccess]). */
+    val isDownloaded: Boolean
+        get() = mStatus == SUCCESS && mPath != null
+
+    val isFail: Boolean
+        get() = mStatus == FAIL
+
+    val isGif: Boolean
+        get() = mMime != null && mMime!!.contains("gif")
+
+    val isLongImage: Boolean
+        get() = !isGif && mWidth > 0 && mHeight >= 2.5 * mWidth
+
+    val progress: Int
+        get() = mProgress
+
+    fun setProgress(progress: Int) {
+        mProgress = progress
+    }
+
+    val status: Int
+        get() = mStatus
+
+    /**
+     * A downloaded image stays downloaded while its file is there, whatever other requests for the
+     * same address report. Once the file is gone, its state can change again, so it is fetched anew.
+     */
+    fun setStatus(status: Int) {
+        if (status != SUCCESS && isSuccess)
+            return
+        mStatus = status
+    }
+
+    companion object {
+        const val IDLE = 0
+        const val IN_PROGRESS = 1
+        const val FAIL = 2
+        const val SUCCESS = 3
+    }
+}

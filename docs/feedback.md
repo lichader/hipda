@@ -63,7 +63,7 @@ The report never holds the forum username, uid, cookies, post text or settings. 
 GitHub refuses a URL that is too long ("414 URI Too Long"). The app keeps the report's URL under about 6,000 characters:
 
 - every `Caused by` header stays;
-- each cause keeps its first 15 frames, frames in `com.lichader.hipdanext` first;
+- each cause keeps its first 15 frames, frames in `com.lichader.hipda` first;
 - the trace is then cut to fit, with a line saying how many frames were left out.
 
 The full log can still be copied from 应用错误日志.

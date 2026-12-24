@@ -46,7 +46,7 @@ def releaseKeystore = System.getenv('RELEASE_KEYSTORE')
 def releaseKeystorePassword = System.getenv('RELEASE_KEYSTORE_PASSWORD')
 
 android {
-    namespace = 'com.lichader.hipdanext'
+    namespace = 'com.lichader.hipda'
     compileSdk {
         version = release(rootProject.ext.compileSdkVersion as int) {
             minorApiLevel = rootProject.ext.compileSdkMinorVersion as int
@@ -59,7 +59,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.lichader.hipdanext"
+        applicationId = "com.lichader.hipda"
         minSdk = rootProject.ext.minSdkVersion as int
         targetSdk = rootProject.ext.targetSdkVersion as int
         versionCode = buildNumber
@@ -113,7 +113,7 @@ android {
                 jacoco.excludes = ['jdk.internal.*']
                 // AndroidJUnit4 runs the Robolectric tests with this runner, which fails a test that asked for a
                 // real host (see the root build.gradle).
-                systemProperty 'android.junit.runner', 'com.lichader.hipdanext.testing.GuardedTestRunner'
+                systemProperty 'android.junit.runner', 'com.lichader.hipda.testing.GuardedTestRunner'
                 // ReadmeScreenshots runs only when asked (scripts/readme-screenshots.sh).
                 systemProperty 'readme.screenshots', providers.systemProperty('readme.screenshots').getOrElse('false')
             }

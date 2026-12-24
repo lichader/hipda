@@ -22,7 +22,7 @@ import re
 import subprocess
 import sys
 
-PACKAGE = "com.lichader.hipdanext"
+PACKAGE = "com.lichader.hipda"
 NOTES_FILE = "hipda/src/main/assets/release-notes.txt"
 MAX_ALPHA_NOTES = 50
 

@@ -2,7 +2,7 @@
 
 Status: the build migration is done; device validation and two code follow-ups remain. The app compiles and targets API 37 (`compileSdk` and `targetSdk` 37, `minSdk` 24). The API 37 emulator has been checked; other API levels and real devices have not (see [Release Gate](#release-gate)).
 
-The application ID is `com.lichader.hipdanext`, so installs of the original `net.jejer.hipda.ng` build cannot upgrade in place. The upgrade checks below apply only to earlier `com.lichader.hipdanext` builds.
+The application ID is `com.lichader.hipda`, so installs of the original `net.jejer.hipda.ng` build and of HiPDA Next (`com.lichader.hipdanext`, up to release 4) cannot upgrade in place. The upgrade checks below apply only to earlier `com.lichader.hipda` builds.
 
 ## Remaining Code Work
 

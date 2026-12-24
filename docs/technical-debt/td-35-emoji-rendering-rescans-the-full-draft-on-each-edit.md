@@ -4,7 +4,7 @@ Category: Images, memory, and caching. Status: open.
 
 **P3 · Maintenance.** `EmojiEditText.onTextChanged()` invokes `addEmojis()` for the whole text; that method removes all existing emoji spans and scans the entire draft, including per-character matching work. The attachment matcher also relies on a fixed 32-character lookahead.
 
-Source: `EmojiEditText` and `EmojiHandler.addEmojis()` in the `emoji` module (removed); now [PostTextBox.kt](../../hipda/src/main/kotlin/com/lichader/hipdanext/ui/post/PostTextBox.kt) and [SmileySpans.kt](../../hipda/src/main/kotlin/com/lichader/hipdanext/ui/smiley/SmileySpans.kt).
+Source: `EmojiEditText` and `EmojiHandler.addEmojis()` in the `emoji` module (removed); now [PostTextBox.kt](../../hipda/src/main/kotlin/com/lichader/hipda/ui/post/PostTextBox.kt) and [SmileySpans.kt](../../hipda/src/main/kotlin/com/lichader/hipda/ui/smiley/SmileySpans.kt).
 
 **Improve:** Update only affected text ranges with bounded token parsing and preserve spans outside the edit. **Verify:** Measure typing and pasting long emoji-heavy drafts, deletion across token boundaries, and long attachment IDs.
 

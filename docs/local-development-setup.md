@@ -113,7 +113,7 @@ adb devices
 ./gradlew :hipda:installDebug
 ```
 
-Then launch *HiPDA Neo* on the device. Because the app targets API 37, test on an Android 15+ device or emulator as well as an older one: edge-to-edge layout, predictive Back and the notification permission only take effect on newer Android versions. The application ID is `com.lichader.hipdanext`, which differs from the original Play Store build (`net.jejer.hipda.ng`), so both can be installed side by side.
+Then launch *HiPDA Neo* on the device. Because the app targets API 37, test on an Android 15+ device or emulator as well as an older one: edge-to-edge layout, predictive Back and the notification permission only take effect on newer Android versions. The application ID is `com.lichader.hipda`, which differs from the original Play Store build (`net.jejer.hipda.ng`), so both can be installed side by side.
 
 Logging in, posting, and most forum flows need a HiPDA forum account.
 

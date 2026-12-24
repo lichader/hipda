@@ -10,8 +10,8 @@
         android:shortcutShortLabel="@string/title_drawer_new_posts">
         <intent
             android:action="new_posts"
-            android:targetClass="com.lichader.hipdanext.ui.MainFrameActivity"
-            android:targetPackage="com.lichader.hipdanext"/>
+            android:targetClass="com.lichader.hipda.ui.MainFrameActivity"
+            android:targetPackage="com.lichader.hipda"/>
     </shortcut>
     <shortcut
         tools:targetApi="25"
@@ -21,8 +21,8 @@
         android:shortcutShortLabel="@string/title_drawer_search">
         <intent
             android:action="search"
-            android:targetClass="com.lichader.hipdanext.ui.MainFrameActivity"
-            android:targetPackage="com.lichader.hipdanext"/>
+            android:targetClass="com.lichader.hipda.ui.MainFrameActivity"
+            android:targetPackage="com.lichader.hipda"/>
     </shortcut>
     <shortcut
         tools:targetApi="25"
@@ -32,8 +32,8 @@
         android:shortcutShortLabel="@string/title_drawer_sms">
         <intent
             android:action="sms"
-            android:targetClass="com.lichader.hipdanext.ui.MainFrameActivity"
-            android:targetPackage="com.lichader.hipdanext"/>
+            android:targetClass="com.lichader.hipda.ui.MainFrameActivity"
+            android:targetPackage="com.lichader.hipda"/>
     </shortcut>
     <shortcut
         tools:targetApi="25"
@@ -43,7 +43,7 @@
         android:shortcutShortLabel="@string/title_my_favorites">
         <intent
             android:action="favorite"
-            android:targetClass="com.lichader.hipdanext.ui.MainFrameActivity"
-            android:targetPackage="com.lichader.hipdanext"/>
+            android:targetClass="com.lichader.hipda.ui.MainFrameActivity"
+            android:targetPackage="com.lichader.hipda"/>
     </shortcut>
 </shortcuts>

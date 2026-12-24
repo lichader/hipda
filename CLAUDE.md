@@ -4,10 +4,10 @@
 
 HiPDA Neo is an unofficial Android client for the HiPDA forum, built with Kotlin and Gradle.
 
-- `hipda/`: application module. All app code is Kotlin, in `src/main/kotlin/com/lichader/hipdanext/` (tests under `src/test/kotlin/`), grouped into `ui`, `bean`, `db`, `okhttp`, `glide`, `job`, `async`, `cache`, `service`, and `utils` packages.
-- `hipda/src/main/java/com/lichader/hipdanext/glide/MyGlideModule.java`: the one Java file. It stays Java because Glide's compiler runs through `annotationProcessor`, which only sees Java, and KSP support for Glide's add-on libraries is incomplete.
+- `hipda/`: application module. All app code is Kotlin, in `src/main/kotlin/com/lichader/hipda/` (tests under `src/test/kotlin/`), grouped into `ui`, `bean`, `db`, `okhttp`, `glide`, `job`, `async`, `cache`, `service`, and `utils` packages.
+- `hipda/src/main/java/com/lichader/hipda/glide/MyGlideModule.java`: the one Java file. It stays Java because Glide's compiler runs through `annotationProcessor`, which only sees Java, and KSP support for Glide's add-on libraries is incomplete.
 - `hipda/src/main/res/`: strings, themes, and images, including the forum's smileys (`drawable-nodpi`, with the dark copies in `drawable-night-nodpi`); `src/main/assets/` contains the release notes and licenses.
-- `forum/`: pure Kotlin/JVM library (no Android SDK) with the site adapter, the only code that builds forum URLs and reads its HTML. Sources are under `src/main/kotlin/com/lichader/hipdanext/forum/`; page fixtures for its tests are under `src/test/resources/fixtures/`.
+- `forum/`: pure Kotlin/JVM library (no Android SDK) with the site adapter, the only code that builds forum URLs and reads its HTML. Sources are under `src/main/kotlin/com/lichader/hipda/forum/`; page fixtures for its tests are under `src/test/resources/fixtures/`.
 - Root Gradle files define shared SDK versions and repositories; `gradle/wrapper/` pins Gradle 9.6.0 (AGP 9.5.3).
 
 ## Build, Test, and Development Commands

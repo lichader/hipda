@@ -4,7 +4,7 @@ Category: Build, architecture, and product quality. Status: partly addressed; th
 
 **P3 · Maintenance.** ThreadDetailFragment has 1,601 lines, HiSettingsHelper 1,139, and MainFrameActivity 960. UI classes coordinate network jobs, static state, parsing outcomes, drafts, dialogs, and navigation. Multiple asynchronous mechanisms make result ownership difficult to track; several parsers mutate settings or launch notification work as side effects.
 
-Source: `ThreadDetailFragment`, `HiSettingsHelper` and `HiParserThreadList` as they were on 2026-11-17 (the first and last are gone); now [MainScreenActivity.kt](../../hipda/src/main/kotlin/com/lichader/hipdanext/ui/main/MainScreenActivity.kt) and [ThreadScreenViewModel.kt](../../hipda/src/main/kotlin/com/lichader/hipdanext/ui/thread/ThreadScreenViewModel.kt).
+Source: `ThreadDetailFragment`, `HiSettingsHelper` and `HiParserThreadList` as they were on 2026-11-17 (the first and last are gone); now [MainScreenActivity.kt](../../hipda/src/main/kotlin/com/lichader/hipda/ui/main/MainScreenActivity.kt) and [ThreadScreenViewModel.kt](../../hipda/src/main/kotlin/com/lichader/hipda/ui/thread/ThreadScreenViewModel.kt).
 
 **Improve:** Extract account/session, forum repository, parser, draft/outbox, and image responsibilities incrementally. Keep parsers pure and expose immutable state through lifecycle-aware models. **Verify:** Move one responsibility at a time behind behavior tests; preserve existing Java/XML flows.
 

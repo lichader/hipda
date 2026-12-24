@@ -1,10 +1,10 @@
 # The app's own classes keep their names, so a crash report, which picks out the app's frames by
-# "at com.lichader.hipdanext.", still reads; R8 may still remove what nothing uses.
--keepnames class com.lichader.hipdanext.** { *; }
+# "at com.lichader.hipda.", still reads; R8 may still remove what nothing uses.
+-keepnames class com.lichader.hipda.** { *; }
 
 # Gson saves the accounts (Profile) by their field names and fills them in by reflection, so their fields stay even
 # where no code reads them.
--keepclassmembers class com.lichader.hipdanext.bean.Profile { <fields>; }
+-keepclassmembers class com.lichader.hipda.bean.Profile { <fields>; }
 
 # Gson reads the type of an anonymous TypeToken subclass, such as new TypeToken<Map<String, Profile>>() {}, from its
 # generic signature, which R8 removes unless the class is kept: without these, release builds crash at start (the

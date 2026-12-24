@@ -8,7 +8,7 @@
 #   scripts/forum-captures.sh stop         turn recording off and delete the files on the device
 set -euo pipefail
 
-PKG=com.lichader.hipdanext
+PKG=com.lichader.hipda
 DIR=files/forum-captures
 ADB=${ADB:-adb}
 

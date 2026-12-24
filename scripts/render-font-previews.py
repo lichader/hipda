@@ -8,7 +8,7 @@ changing the sample, with Pillow installed (`pip install Pillow`):
     python3 scripts/render-font-previews.py <dir>
 
 <dir> holds the fonts' files under the names below. Download each from the address in
-hipda/src/main/kotlin/com/lichader/hipdanext/data/fonts/FontCatalogue.kt; 朱雀仿宋's comes in a ZIP, so take
+hipda/src/main/kotlin/com/lichader/hipda/data/fonts/FontCatalogue.kt; 朱雀仿宋's comes in a ZIP, so take
 ZhuqueFangsong-Regular.ttf out of it. The previews are written to hipda/src/main/res/drawable-nodpi/.
 """
 import os
