@@ -8,7 +8,7 @@ Source: the layouts `fragment_post.xml` and `activity_image_viewer.xml` and `Rec
 
 **Improve:** Label actionable icons, mark decorative images appropriately, enlarge touch targets, extract strings/plurals, and support accessible click actions. **Verify:** Test TalkBack, external keyboard navigation, large fonts, contrast, and the unfolded layout.
 
-**Decision 2026-12-02:** deferred to v2. The owner decided not to fix findings in the View-based screens that the Compose redesign (decision D1 in the [layering plan](../architecture-layering-plan.md)) replaces. Check the redesigned screen against this finding instead, so that it does not come back. The redesign should label every actionable icon, keep touch targets at 48 dp, and keep its strings in resources.
+**Decision 2026-12-02:** deferred to v2. The owner decided not to fix findings in the View-based screens that the Compose redesign (decision D1 in the [architecture](../architecture.md)) replaces. Check the redesigned screen against this finding instead, so that it does not come back. The redesign should label every actionable icon, keep touch targets at 48 dp, and keep its strings in resources.
 
 **Update 2026-12-13 (re-check against `43d64916`):** the Compose screens label their actionable icons (`contentDescription`), and the old layouts named above are gone. Still open: the UI text is not in resources (about 220 `Text("…")` literals against 9 `stringResource` calls), and no TalkBack, external keyboard, large-font or contrast pass has been done. Moving the strings is large but invisible; the pass needs a device.
 

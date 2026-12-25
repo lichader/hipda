@@ -8,7 +8,7 @@ Source: `ThreadDetailFragment`, `HiSettingsHelper` and `HiParserThreadList` as t
 
 **Improve:** Extract account/session, forum repository, parser, draft/outbox, and image responsibilities incrementally. Keep parsers pure and expose immutable state through lifecycle-aware models. **Verify:** Move one responsibility at a time behind behavior tests; preserve existing Java/XML flows.
 
-**Update 2026-12-02 (re-check against `28f2dac7`):** the v1 layering ([plan](../architecture-layering-plan.md)) moved every forum page request and parser into the `:forum` module and put repositories and ViewModels between it and the screens. The parsers there are pure, and EventBus and the job queue are gone. Still open: `ThreadDetailFragment` (1,573 lines), `HiSettingsHelper` (1,082) and `MainFrameActivity` (985) are still large.
+**Update 2026-12-02 (re-check against `28f2dac7`):** the v1 layering ([plan](../architecture.md)) moved every forum page request and parser into the `:forum` module and put repositories and ViewModels between it and the screens. The parsers there are pure, and EventBus and the job queue are gone. Still open: `ThreadDetailFragment` (1,573 lines), `HiSettingsHelper` (1,082) and `MainFrameActivity` (985) are still large.
 
 **Decision 2026-12-02:** the rest is deferred to v2. The remaining large classes are the View-based screens and the settings they read, which the Compose redesign (decision D1) replaces one screen at a time on the layers v1 built.
 

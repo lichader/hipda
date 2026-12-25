@@ -1,17 +1,10 @@
-# Android 17 Migration
+# Device checks
 
-Status: the build migration is done; device validation and two code follow-ups remain. The app compiles and targets API 37 (`compileSdk` and `targetSdk` 37, `minSdk` 24). The API 37 emulator has been checked; other API levels and real devices have not (see [Release Gate](#release-gate)).
+Which devices the app has been checked on, what was covered, and what is still to do. The app compiles and targets API 37 (`compileSdk` and `targetSdk` 37, `minSdk` 24). Only the API 37 emulator has been checked; other API levels and real devices have not. The [release checklist](versioning.md#release-checklist) says which of these checks a release needs.
 
-The application ID is `com.lichader.hipda`, so installs of the original `net.jejer.hipda.ng` build and of HiPDA Next (`com.lichader.hipdanext`, up to release 4) cannot upgrade in place. The upgrade checks below apply only to earlier `com.lichader.hipda` builds.
+The application ID is `com.lichader.hipda`, so installs of the original `net.jejer.hipda.ng` build and of HiPDA Next (`com.lichader.hipdanext`, up to release 4) cannot upgrade in place. Upgrade checks apply only to earlier `com.lichader.hipda` builds.
 
-## Remaining Code Work
-
-- [ ] Restore keyboard visibility after rotation where the composer needs it; Android 17 no longer restores IME visibility after activity recreation.
-- [ ] Profile memory on long image-heavy threads.
-
-## Release Gate
-
-### Device matrix
+## Device matrix
 
 Each row is a device to run the checks below on. Updated 2026-12-13.
 
@@ -30,7 +23,7 @@ Each row is a device to run the checks below on. Updated 2026-12-13.
 
 Of the levels above, only API 37 has a system image on the agents' machine (the API 21 image there is below the minimum); the others need their images first.
 
-### Device checks
+## Checks
 
 What the API 37 emulator covered on 2026-12-13 (debug build of master at `43d64916` with #294's change, the owner's account, reading only):
 
@@ -49,17 +42,6 @@ Still to do, on the devices in the matrix:
 - [ ] GIFs, emoji input, and 自定义字体 with an imported font.
 - [ ] Denied permissions, the notification permission above all, and notifications: their arrival and opening the app from one. 消息通知 is off on the emulator, and turning it on would poll the forum while the emulator runs.
 - [ ] Scheduled polling survives process death, reboot and an app upgrade without a second `noti_work` (it is enqueued with `ExistingPeriodicWorkPolicy.KEEP`; not checked on a device).
-- [ ] Composer and smiley-panel placement over the keyboard, and the keyboard after rotation (see Remaining Code Work).
-
-### Release checklist
-
-Before each release, in this order:
-
-1. [ ] The Build workflow passed on master's commit: debug and release APKs, unit tests, lint.
-2. [ ] The checks above that the release's changes touch, on the API 37 emulator at least, and on a real phone for anything about notifications, posting or login.
-3. [ ] The minified release APK, tested apart from the debug build: install the latest alpha build (it is the release build, signed with the release key) and open the main screen, a thread, the picture viewer and the settings.
-4. [ ] An in-place upgrade from the previous HiPDA Neo release (`hipda-N.apk` from the Releases page) to the alpha build, with the release key on both, keeping the login, drafts, history, preferences and scheduled work. Skip it for the first HiPDA Neo release, which has no earlier one: HiPDA Next has another application ID. An old 5.0.x or debug build has another signature and can't be upgraded in place ([versioning](versioning.md)).
-5. [ ] Backup and restore of encrypted preferences and cookies (TD-03): the rules are in place for every Android version; a real restore onto another device is still to be tried.
-6. [ ] Run the Release workflow ([versioning](versioning.md)), which writes the version metadata and the release notes, and builds, signs and checks the APK.
+- [ ] Composer and smiley-panel placement over the keyboard, and the keyboard after rotation (A2 in the [to-do list](architecture.md#next-work)).
 
 References: [Android 17 behavior changes for apps targeting it](https://developer.android.com/about/versions/17/behavior-changes-17), [changes affecting all apps](https://developer.android.com/about/versions/17/behavior-changes-all), [Android 16 behavior changes](https://developer.android.com/about/versions/16/behavior-changes-16).

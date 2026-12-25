@@ -1,6 +1,6 @@
 // Site adapter: the only code that knows the forum's URLs, HTML, form tokens and encodings.
 // A pure Kotlin/JVM module, so it cannot use the Android SDK or app classes.
-// See docs/architecture-layering-plan.md.
+// See docs/architecture.md.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 // Checks the module's code against the Java APIs that Android 24, the app's minSdk, has (without
 // desugaring). Android lint can't check API levels in a plain JVM module (S1). Runs with `check`.

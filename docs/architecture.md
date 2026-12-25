@@ -1,6 +1,6 @@
-# Architecture layering plan
+# Architecture
 
-Status: **done.** Every screen is a Compose activity driven by a ViewModel, every forum request goes through the `:forum` site adapter, and the old plumbing (EventBus, the job queue, `AsyncTask`s, fragments, static URL fields) is gone. This document now holds what new code must follow: the architecture, its rules, the decisions behind them, and the project's [to-do list](#next-work). How the migration went, step by step, is in the git history of this file.
+What new code must follow: the architecture, its rules, the decisions behind them, and the project's [to-do list](#next-work).
 
 ## Architecture
 
@@ -79,8 +79,10 @@ Never post, edit or delete posts, vote, or message anyone else. For those steps,
 | ID | Item | Needs from the owner | Status |
 | --- | --- | --- | --- |
 | A1 | **Switching to another saved account**, in the account menu, has never been tried with two real accounts: each account's session is kept apart by uid | A second forum account | Waits for the owner |
+| A2 | **Keyboard after rotation.** Android 17 no longer restores the keyboard when an activity is recreated; show it again after rotation where the composer needs it | | Open |
+| A3 | **Memory on long threads with many pictures** has not been profiled | | Open |
 
-Other open work has its own lists: the open findings in the [technical debt index](technical-debt/README.md#what-is-left), and the device checks and release checklist in the [Android 17 migration](android-17-migration.md).
+Other open work has its own lists: the open findings in the [technical debt index](technical-debt/README.md#what-is-left), the [device checks](device-checks.md) still to run, and the [release checklist](versioning.md#release-checklist).
 
 ## Decisions
 
